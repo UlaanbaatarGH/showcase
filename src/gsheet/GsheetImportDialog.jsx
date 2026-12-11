@@ -3,6 +3,7 @@ import { planFromUrl } from './gsheetImport.js';
 import { importGsheet, getShowcase } from '../data/backend.js';
 import GsheetFormatErrorPopup from './GsheetFormatErrorPopup.jsx';
 import ChangeDetailsPopup from './ChangeDetailsPopup.jsx';
+import { useT } from '../i18n/i18n.jsx';
 
 // FIX370 / FIX370.0 <cmd-import-properties-gsheet>: Google Sheet import
 // dialog. FIX370.3.2.1 (removed), FIX370.3.2.1.1 (removed), and FIX370.4
@@ -11,10 +12,12 @@ import ChangeDetailsPopup from './ChangeDetailsPopup.jsx';
 // (FIX508.2.5), so the dialog jumps directly to format checks → recap →
 // apply → done.
 export default function GsheetImportDialog({ project, slug, onClose, onDone }) {
+  // FIX509 i18n
+  const t = useT('370. Gsheet import');
   const hasUrl = !!(project.properties_gsheet_url || '').trim();
   const [stage, setStage] = useState(hasUrl ? 'fetching' : 'errors');
   const [errors, setErrors] = useState([]);
-  const [fatal, setFatal] = useState(hasUrl ? null : 'No Properties Google sheet is set up for this project (Setup > General).');
+  const [fatal, setFatal] = useState(hasUrl ? null : t('No Properties Google sheet is set up for this project (Setup > General).'));
   const [recap, setRecap] = useState(null);
   const [plan, setPlan] = useState(null);
   const [result, setResult] = useState(null);
@@ -127,34 +130,30 @@ export default function GsheetImportDialog({ project, slug, onClose, onDone }) {
         >
           {stage === 'fetching' && (
             <div className="gsheet-stage">
-              <h2>Reading the sheet…</h2>
-              <div className="gsheet-busy">Fetching and validating…</div>
+              <h2>{t('Reading the sheet…')}</h2>
+              <div className="gsheet-busy">{t('Fetching and validating…')}</div>
             </div>
           )}
 
           {stage === 'importing' && (
             <div className="gsheet-stage">
-              <h2>Importing…</h2>
-              <div className="gsheet-busy">Applying changes on the server…</div>
+              <h2>{t('Importing…')}</h2>
+              <div className="gsheet-busy">{t('Applying changes on the server…')}</div>
             </div>
           )}
 
           {stage === 'errors' && (
             <div className="gsheet-stage">
-              <h2>Import cannot proceed</h2>
+              <h2>{t('Import cannot proceed')}</h2>
               {fatal && <div className="gsheet-err-fatal">{fatal}</div>}
               <div className="gsheet-actions">
-                <button type="button" className="btn-cancel" onClick={onClose}>
-                  Close
-                </button>
+                <button type="button" className="btn-cancel" onClick={onClose}>{t('Close')}</button>
                 {hasUrl && (
                   <button
                     type="button"
                     className="btn-primary"
                     onClick={runImportCheck}
-                  >
-                    Retry
-                  </button>
+                  >{t('Retry')}</button>
                 )}
               </div>
             </div>
@@ -168,17 +167,13 @@ export default function GsheetImportDialog({ project, slug, onClose, onDone }) {
               them from importedPropHeaders). */}
           {stage === 'confirm-dropped' && recap && (
             <div className="gsheet-stage">
-              <h2>Confirm dropped columns</h2>
-              <p>The gsheet columns below are not defined as properties. They won't be uploaded.</p>
-              <RecapList title="Dropped columns" items={recap.droppedColumns} />
-              <p>Create a 2nd sheet 'setup' to exclude these columns and skip this confirmation step.</p>
+              <h2>{t('Confirm dropped columns')}</h2>
+              <p>{t('The gsheet columns below are not defined as properties. They won\'t be uploaded.')}</p>
+              <RecapList title={t('Dropped columns')} items={recap.droppedColumns} />
+              <p>{t('Create a 2nd sheet \'setup\' to exclude these columns and skip this confirmation step.')}</p>
               <div className="gsheet-actions">
-                <button type="button" className="btn-cancel" onClick={onClose}>
-                  Cancel
-                </button>
-                <button type="button" className="btn-primary" onClick={() => setStage('recap')}>
-                  Import
-                </button>
+                <button type="button" className="btn-cancel" onClick={onClose}>{t('Cancel')}</button>
+                <button type="button" className="btn-primary" onClick={() => setStage('recap')}>{t('Import')}</button>
               </div>
             </div>
           )}
@@ -191,11 +186,11 @@ export default function GsheetImportDialog({ project, slug, onClose, onDone }) {
               change-type counts. */}
           {stage === 'recap' && recap && (
             <div className="gsheet-stage" data-yagu-id="popup-import-preview">
-              <h2>Import preview</h2>
+              <h2>{t('Import preview')}</h2>
               <div className="gsheet-preview-columns">
                 <div className="gsheet-preview-col">
                   {/* FIX370.4.2.2.2.1: spec's literal title text (typo and all). */}
-                  <div className="gsheet-preview-col-title">Ghseet columns:</div>
+                  <div className="gsheet-preview-col-title">{t('Ghseet columns:')}</div>
                   <ul className="gsheet-columns-list">
                     {recap.gsheetColumns.map((c, i) => (
                       <li key={i}>
@@ -208,34 +203,28 @@ export default function GsheetImportDialog({ project, slug, onClose, onDone }) {
                   </ul>
                 </div>
                 <div className="gsheet-preview-col">
-                  <div className="gsheet-preview-col-title">Changes</div>
+                  <div className="gsheet-preview-col-title">{t('Changes')}</div>
                   <div className="gsheet-preview-lines">
-                    <p>- New item : {recap.changeCounts.newItem}</p>
-                    <p>- Updated item : {recap.changeCounts.updatedItem}</p>
-                    <p>- Deleted item : {recap.changeCounts.deletedItem}</p>
-                    <p className="gsheet-preview-gap">- Updated item Ref : {recap.changeCounts.updatedItemRef}</p>
-                    <p>- New property : {recap.changeCounts.newProperty}</p>
-                    <p>- Updated property name : {recap.changeCounts.updatedPropertyName}</p>
+                    <p>{t('- New item : {newItem}', { newItem: recap.changeCounts.newItem })}</p>
+                    <p>{t('- Updated item : {updatedItem}', { updatedItem: recap.changeCounts.updatedItem })}</p>
+                    <p>{t('- Deleted item : {deletedItem}', { deletedItem: recap.changeCounts.deletedItem })}</p>
+                    <p className="gsheet-preview-gap">{t('- Updated item Ref : {updatedItemRef}', { updatedItemRef: recap.changeCounts.updatedItemRef })}</p>
+                    <p>{t('- New property : {newProperty}', { newProperty: recap.changeCounts.newProperty })}</p>
+                    <p>{t('- Updated property name : {updatedPropertyName}', { updatedPropertyName: recap.changeCounts.updatedPropertyName })}</p>
                   </div>
                 </div>
               </div>
               <div className="gsheet-actions gsheet-actions-split">
                 {/* FIX370.4.2.11: far left, alongside Cancel/Import. */}
-                <button type="button" onClick={() => setDetailsOpen(true)}>
-                  Show details
-                </button>
+                <button type="button" onClick={() => setDetailsOpen(true)}>{t('Show details')}</button>
                 <div className="gsheet-actions-right">
-                  <button type="button" className="btn-cancel" onClick={onClose}>
-                    Cancel
-                  </button>
+                  <button type="button" className="btn-cancel" onClick={onClose}>{t('Cancel')}</button>
                   <button
                     type="button"
                     className="btn-primary"
                     onClick={handleImport}
                     disabled={Object.values(recap.changeCounts).every((n) => n === 0)}
-                  >
-                    Import
-                  </button>
+                  >{t('Import')}</button>
                 </div>
               </div>
             </div>
@@ -247,13 +236,13 @@ export default function GsheetImportDialog({ project, slug, onClose, onDone }) {
               which case that mismatch is the one thing worth raising here. */}
           {stage === 'done' && result && (
             <div className="gsheet-stage">
-              <h2>Import done</h2>
+              <h2>{t('Import done')}</h2>
               {countMismatches.length > 0 && (
                 <div className="gsheet-err-fatal">
-                  <p>Effective import counts don't match the preview:</p>
+                  <p>{t('Effective import counts don\'t match the preview:')}</p>
                   <ul>
                     {countMismatches.map(([label, expected, actual]) => (
-                      <li key={label}>{label}: preview {expected}, import {actual}</li>
+                      <li key={label}>{t('{label}: preview {expected}, import {actual}', { label: t(label), expected, actual })}</li>
                     ))}
                   </ul>
                 </div>
@@ -263,9 +252,7 @@ export default function GsheetImportDialog({ project, slug, onClose, onDone }) {
                   type="button"
                   className="btn-primary"
                   onClick={handleDone}
-                >
-                  OK
-                </button>
+                >{t('OK')}</button>
               </div>
             </div>
           )}

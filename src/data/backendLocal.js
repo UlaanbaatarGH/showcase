@@ -19,6 +19,8 @@ import {
   readManifestEntries, fetchStagedImageBlob, imageAttrsFromManifest,
 } from '../viewer/itemStaging.js';
 
+import { tr } from '../i18n/i18n.jsx';
+
 // FIX680.1 (updated, was "If no connection with the public DB then the user
 // can:") now reads "With off-line start mode, the user can:" — tying
 // FIX680.1.1-.1.3 to the explicit choice FIX680.3's popup introduced rather
@@ -152,7 +154,7 @@ async function getLocalShowcaseBySlug(slug) {
   const names = await listStagingProjectNames(root);
   const match = names.find((n) => projectSlug(n) === slug);
   if (!match) {
-    const err = new Error('Project not found locally');
+    const err = new Error(tr('000. Common', 'Project not found locally'));
     err.status = 404;
     throw err;
   }

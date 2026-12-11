@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listAppVersions } from './data/backend.js';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX414 <panel-app-versions>: deploy history for both halves of the
 // stack (Render backend + Vercel frontend). Currently-live row is
@@ -30,22 +31,24 @@ function StatusPill({ status }) {
 function DeployTable({ deploys, note, title }) {
   // The first 'live' row is the currently effective deploy; older
   // 'live' rows are kept in history but not highlighted.
+  // FIX509 i18n
+  const t = useT('414. App version panel');
   let liveSeen = false;
   return (
     <section className="versions-section">
       <h3>{title}</h3>
       {note && <div className="versions-note">{note}</div>}
       {!note && deploys.length === 0 && (
-        <div className="versions-empty">No deploys returned.</div>
+        <div className="versions-empty">{t('No deploys returned.')}</div>
       )}
       {deploys.length > 0 && (
         <table className="visits-table">
           <thead>
             <tr>
-              <th>SHA</th>
-              <th>Effective at</th>
-              <th>Status</th>
-              <th>Message</th>
+              <th>{t('SHA')}</th>
+              <th>{t('Effective at')}</th>
+              <th>{t('Status')}</th>
+              <th>{t('Message')}</th>
             </tr>
           </thead>
           <tbody>
@@ -80,6 +83,8 @@ function DeployTable({ deploys, note, title }) {
 }
 
 export default function VersionsPanel({ onClose }) {
+  // FIX509 i18n
+  const t = useT('414. App version panel');
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
@@ -97,24 +102,22 @@ export default function VersionsPanel({ onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="visits-header">
-          <h2>App versions</h2>
-          <button type="button" className="btn-link" onClick={onClose}>
-            Close
-          </button>
+          <h2>{t('App versions')}</h2>
+          <button type="button" className="btn-link" onClick={onClose}>{t('Close')}</button>
         </header>
         {error && <div className="visits-err">{error}</div>}
         {data === null && !error && (
-          <div className="visits-loading">Loading…</div>
+          <div className="visits-loading">{t('Loading…')}</div>
         )}
         {data && (
           <>
             <DeployTable
-              title="Backend (Render)"
+              title={t('Backend (Render)')}
               deploys={data.backend?.deploys || []}
               note={data.backend?.note}
             />
             <DeployTable
-              title="Frontend (Vercel)"
+              title={t('Frontend (Vercel)')}
               deploys={data.frontend?.deploys || []}
               note={data.frontend?.note}
             />

@@ -3,6 +3,7 @@ import { getShowcase, setMyRating } from './data/backend.js';
 import { ProjectHeaderLeft, ProjectHeaderRight } from './ProjectHeader.jsx';
 import { RATING_ICONS, IconRatingConflict } from './Icons.jsx';
 import ItemDetailsPanel from './ItemDetailsPanel.jsx';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX700 <view-my-ratings>: give a visual view of the items the user has
 // rated. Deliberately its own file/component rather than a mode flag
@@ -18,6 +19,8 @@ import ItemDetailsPanel from './ItemDetailsPanel.jsx';
 // only the content area shows its own loading state, so switching
 // into this view never bumps Home/name/menu-view/user.
 export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegisteredRater, onNavigateHome, currentView, onSwitchView }) {
+  // FIX509 i18n
+  const t = useT('700. My ratings view');
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   // FIX702.3.1: which rating (by rating_value id, or 'novalue') is
@@ -212,7 +215,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
           splitter (FIX702.2.10). */}
       <div className="sc-my-ratings-content" data-yagu-id="panel-my-ratings-content" ref={mainRef}>
         {error && <div className="sc-viewer-err">{error}</div>}
-        {!data && !error && <div className="sc-catalogue-loading">Loading…</div>}
+        {!data && !error && <div className="sc-catalogue-loading">{t('Loading…')}</div>}
         {data && (
           <>
             {/* FIX702.2.1 + .2.1.0 + .2.1.1 <panel-ratings-list>: reuses
@@ -232,14 +235,14 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                       ].filter(Boolean).join(' ')}
                       onClick={() => setSelectedRatingKey(b.key === selectedRatingKey ? null : b.key)}
                     >
-                      {RatingIconComp ? <RatingIconComp size={16} /> : 'No value'}
+                      {RatingIconComp ? <RatingIconComp size={16} /> : t('No value')}
                       {' '}
                       <span className="sc-bucket-count">({b.count})</span>
                     </li>
                   );
                 })}
                 {ratingBuckets.length === 0 && (
-                  <li className="sc-buckets-empty">(no ratings yet)</li>
+                  <li className="sc-buckets-empty">{t('(no ratings yet)')}</li>
                 )}
               </ul>
             </section>
@@ -298,7 +301,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
               onMouseDown={onSplitterDown}
               role="separator"
               aria-orientation="vertical"
-              title="Drag to resize"
+              title={t('Drag to resize')}
             />
             {/* FIX702.2.3 + .2.3.0 <panel-item-details>: existing panel
                 (FIX518), reused via ItemDetailsPanel.jsx. View-mode

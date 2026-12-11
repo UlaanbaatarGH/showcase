@@ -34,7 +34,7 @@ export default function ContactPanel({
   const t = useT('420. Contact panel');
   // FIX422: send the active language code so the backend can pick
   // the right translations for the auto-reply email.
-  const { activeCode } = useLanguage();
+  const { uiCode: activeCode } = useLanguage();
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState(defaultEmail || '');
@@ -183,7 +183,7 @@ export default function ContactPanel({
                       checked={pickedItemIds.has(it.id)}
                       onChange={() => toggleItem(it.id)}
                     />
-                    <span>{it.label || `Item ${it.id}`}</span>
+                    <span>{it.label || t('Item {id}', { id: it.id })}</span>
                   </label>
                 ))}
               </div>

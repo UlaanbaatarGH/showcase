@@ -7,6 +7,7 @@ import {
 } from '../data/backend.js';
 import { scanFiles, buildImportPlan } from './importImages.js';
 import { zoomFactor } from '../zoom.js';
+import { useT } from '../i18n/i18n.jsx';
 
 // FIX371.6.3: compute an image's ZF <img-zoom-factor> from its natural pixel
 // dimensions, measured client-side from the local File before upload. Resolves
@@ -30,6 +31,8 @@ function measureZoomFactor(file) {
 // FIX371: image import dialog. Stages: 'pick' → 'scanning' → 'recap' →
 // 'uploading' → 'done' | 'errors'.
 export default function ImportImagesDialog({ project, onClose, onDone }) {
+  // FIX509 i18n
+  const t = useT('371. Image import');
   const [stage, setStage] = useState('pick');
   const [plan, setPlan] = useState(null);          // array of item records
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -127,7 +130,7 @@ export default function ImportImagesDialog({ project, onClose, onDone }) {
             // it so the user knows manual cleanup may be needed.
             console.warn('Orphan cleanup failed:', cleanupErr);
             stopReason = `${u.itemName}/${u.filename}: ${ex.message || ex} ` +
-              `(orphan cleanup also failed: ${cleanupErr.message || cleanupErr})`;
+              t('(orphan cleanup also failed: {msg})', { msg: cleanupErr.message || cleanupErr });
             break;
           }
         }
@@ -157,13 +160,8 @@ export default function ImportImagesDialog({ project, onClose, onDone }) {
       <div className="modal gsheet-dialog">
         {stage === 'pick' && (
           <div className="gsheet-stage">
-            <h2>Import images from disk</h2>
-            <p className="gsheet-hint">
-              Pick one folder. It can be either an Item Folder
-              containing images directly (its name is the item's <b>#</b>),
-              or a common parent folder whose immediate children are Item
-              Folders. Accepted file types: jpg, jpeg, png, webp.
-            </p>
+            <h2>{t('Import images from disk')}</h2>
+            <p className="gsheet-hint">{t('Pick one folder. It can be either an Item Folder containing images directly (its name is the item\'s')} <b>#</b>{t('), or a common parent folder whose immediate children are Item Folders. Accepted file types: jpg, jpeg, png, webp.')}</p>
             <input
               ref={fileInputRef}
               type="file"
@@ -175,43 +173,37 @@ export default function ImportImagesDialog({ project, onClose, onDone }) {
               style={{ display: 'none' }}
             />
             <div className="gsheet-actions">
-              <button type="button" className="btn-cancel" onClick={onClose}>
-                Cancel
-              </button>
+              <button type="button" className="btn-cancel" onClick={onClose}>{t('Cancel')}</button>
               <button
                 type="button"
                 className="btn-primary"
                 onClick={() => fileInputRef.current?.click()}
-              >
-                Pick folder…
-              </button>
+              >{t('Pick folder…')}</button>
             </div>
           </div>
         )}
 
         {stage === 'scanning' && (
           <div className="gsheet-stage">
-            <h2>Scanning…</h2>
-            <div className="gsheet-busy">Reading files and comparing with the project…</div>
+            <h2>{t('Scanning…')}</h2>
+            <div className="gsheet-busy">{t('Reading files and comparing with the project…')}</div>
           </div>
         )}
 
         {stage === 'recap' && plan && (
           <div className="gsheet-stage">
-            <h2>Image import recap</h2>
-            <div className="gsheet-hint">
-              New: {totalNew} &nbsp;·&nbsp; Updated: {totalUpd} &nbsp;·&nbsp; Ignored: {totalIgn}
-            </div>
+            <h2>{t('Image import recap')}</h2>
+            <div className="gsheet-hint">{t('New: {totalNew} · Updated: {totalUpd} · Ignored: {totalIgn}', { totalNew, totalUpd, totalIgn })}</div>
             {plan.length === 0 ? (
-              <div className="gsheet-empty">No image files found in the picked folder.</div>
+              <div className="gsheet-empty">{t('No image files found in the picked folder.')}</div>
             ) : (
               <table className="gsheet-recap-table">
                 <thead>
                   <tr>
-                    <th>Item</th>
-                    <th>New</th>
-                    <th>Updated</th>
-                    <th>Ignored</th>
+                    <th>{t('Item')}</th>
+                    <th>{t('New')}</th>
+                    <th>{t('Updated')}</th>
+                    <th>{t('Ignored')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -227,24 +219,20 @@ export default function ImportImagesDialog({ project, onClose, onDone }) {
               </table>
             )}
             <div className="gsheet-actions">
-              <button type="button" className="btn-cancel" onClick={onClose}>
-                Cancel
-              </button>
+              <button type="button" className="btn-cancel" onClick={onClose}>{t('Cancel')}</button>
               <button
                 type="button"
                 className="btn-primary"
                 onClick={handleImport}
                 disabled={nothingToDo}
-              >
-                Import
-              </button>
+              >{t('Import')}</button>
             </div>
           </div>
         )}
 
         {stage === 'uploading' && (
           <div className="gsheet-stage">
-            <h2>Uploading images…</h2>
+            <h2>{t('Uploading images…')}</h2>
             <div className="gsheet-busy">
               {progress.done} / {progress.total}
             </div>
@@ -264,10 +252,10 @@ export default function ImportImagesDialog({ project, onClose, onDone }) {
 
         {stage === 'done' && result && (
           <div className="gsheet-stage">
-            <h2>{result.stopReason ? 'Import stopped' : 'Import done'}</h2>
+            <h2>{result.stopReason ? t('Import stopped') : t('Import done')}</h2>
             <ul className="gsheet-result">
-              <li>Uploaded: {result.uploaded} / {result.total}</li>
-              {result.stopReason && <li>Stopped on first error.</li>}
+              <li>{t('Uploaded: {uploaded} / {total}', { uploaded: result.uploaded, total: result.total })}</li>
+              {result.stopReason && <li>{t('Stopped on first error.')}</li>}
             </ul>
             {result.stopReason && (
               <ul className="gsheet-errors">
@@ -275,21 +263,17 @@ export default function ImportImagesDialog({ project, onClose, onDone }) {
               </ul>
             )}
             <div className="gsheet-actions">
-              <button type="button" className="btn-primary" onClick={onClose}>
-                OK
-              </button>
+              <button type="button" className="btn-primary" onClick={onClose}>{t('OK')}</button>
             </div>
           </div>
         )}
 
         {stage === 'errors' && (
           <div className="gsheet-stage">
-            <h2>Import cannot proceed</h2>
+            <h2>{t('Import cannot proceed')}</h2>
             {fatal && <div className="gsheet-err-fatal">{fatal}</div>}
             <div className="gsheet-actions">
-              <button type="button" className="btn-primary" onClick={onClose}>
-                Close
-              </button>
+              <button type="button" className="btn-primary" onClick={onClose}>{t('Close')}</button>
             </div>
           </div>
         )}

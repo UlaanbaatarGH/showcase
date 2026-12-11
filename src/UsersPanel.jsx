@@ -11,6 +11,7 @@ import {
 } from './data/backend.js';
 import { IconAdd, IconDelete } from './Icons.jsx';
 import { useAuth } from './AuthContext.jsx';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX311 <panel-users-list>: admin user-list management. Lists every
 // app_user row with their flags + project access summary. Lets the
@@ -19,6 +20,8 @@ import { useAuth } from './AuthContext.jsx';
 // done via a separate <panel-user> opened with <cmd-edit-user>
 // (FIX311.3.5 + FIX312), or by double-clicking the row (FIX311.3.7).
 export default function UsersPanel({ onClose }) {
+  // FIX509 i18n
+  const t = useT('311. User list panel');
   const { profile } = useAuth();
   // FIX311.5.2 / .3 / .4 / .5: every editing affordance is gated on
   // the caller being admin. The backend already enforces this; the
@@ -112,19 +115,19 @@ export default function UsersPanel({ onClose }) {
     if (isAdmin) {
       const trimmedName = (name ?? '').trim();
       const trimmedEmail = (email ?? '').trim();
-      if (!trimmedName) { setError('Name cannot be empty.'); return; }
-      if (!trimmedEmail) { setError('Email cannot be empty.'); return; }
+      if (!trimmedName) { setError(t('Name cannot be empty.')); return; }
+      if (!trimmedEmail) { setError(t('Email cannot be empty.')); return; }
       if (trimmedName !== target.name) patch.name = trimmedName;
       if (trimmedEmail !== (target.email || '')) patch.email = trimmedEmail;
       const dupName = (users || []).some(
         (u) => u.id !== userId && u.name.toLowerCase() === trimmedName.toLowerCase(),
       );
-      if (dupName) { setError('Name already in use.'); return; }
+      if (dupName) { setError(t('Name already in use.')); return; }
       const dupEmail = (users || []).some(
         (u) => u.id !== userId
           && (u.email || '').toLowerCase() === trimmedEmail.toLowerCase(),
       );
-      if (dupEmail) { setError('Email already in use.'); return; }
+      if (dupEmail) { setError(t('Email already in use.')); return; }
     }
     const current = new Set((target.projects || []).map((p) => p.id));
     const desired = new Set(projectIds);
@@ -167,8 +170,8 @@ export default function UsersPanel({ onClose }) {
     if (!target) return;
     // FIX311.3.6.1: confirmation popup before triggering the process.
     setConfirm({
-      title: "Reset user's password",
-      message: `Confirm password reset for user "${target.name}"?`,
+      title: t("Reset user's password"),
+      message: t('Confirm password reset for user "{name}"?', { name: target.name }),
       run: async () => {
         // FIX311.3.6.2: on Ok, trigger <process-reset-pswd>.
         setBusy(true);
@@ -194,8 +197,8 @@ export default function UsersPanel({ onClose }) {
     // FIX311.3.2 <cmd-delete-user> [deep-updated from the plain-confirm
     // FIX311.3.2(deep-old)]. FIX311.3.2.1: confirmation popup.
     setConfirm({
-      title: 'Delete user',
-      message: `Confirm deletion of user "${target.name}"?`,
+      title: t('Delete user'),
+      message: t('Confirm deletion of user "{name}"?', { name: target.name }),
       run: async () => {
         // FIX311.3.2.2: on Ok, delete the user.
         setBusy(true);
@@ -220,10 +223,8 @@ export default function UsersPanel({ onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="visits-header">
-          <h2>Users</h2>
-          <button type="button" className="btn-link" onClick={onClose}>
-            Close
-          </button>
+          <h2>{t('Users')}</h2>
+          <button type="button" className="btn-link" onClick={onClose}>{t('Close')}</button>
         </header>
         {/* FIX311.2.0 layout diagram — toolbar order:
             [<cmd-add-user>][<cmd-delete-user>][<cmd-edit-user>][<cmd-reset-pswd>]
@@ -241,8 +242,8 @@ export default function UsersPanel({ onClose }) {
                   data-yagu-id="cmd-add-user"
                   onClick={() => setAddOpen(true)}
                   disabled={busy}
-                  aria-label="Add user"
-                  title="Add user"
+                  aria-label={t('Add user')}
+                  title={t('Add user')}
                 >
                   <IconAdd size={20} />
                 </button>
@@ -253,8 +254,8 @@ export default function UsersPanel({ onClose }) {
                   data-yagu-id="cmd-delete-user"
                   onClick={onRemove}
                   disabled={busy || !selectedId}
-                  aria-label="Remove user"
-                  title="Remove user"
+                  aria-label={t('Remove user')}
+                  title={t('Remove user')}
                 >
                   <IconDelete size={20} />
                 </button>
@@ -270,10 +271,8 @@ export default function UsersPanel({ onClose }) {
               data-yagu-id="cmd-edit-user"
               onClick={() => setUserEditOpen(true)}
               disabled={busy || !selectedId}
-              title="Edit user"
-            >
-              Edit
-            </button>
+              title={t('Edit user')}
+            >{t('Edit')}</button>
             {/* FIX311.2.5[ex-312.2.12] + FIX311.2.5.0[ex-312.2.12.0]
                 <cmd-reset-pswd>: moved here from <panel-user> (was
                 FIX312.2.12, now FIX312.2.12(removed)). Admin-only, same
@@ -287,17 +286,15 @@ export default function UsersPanel({ onClose }) {
                 data-yagu-id="cmd-reset-pswd"
                 onClick={() => onResetPassword(selectedId)}
                 disabled={busy || !selectedId}
-                title="Reset password"
-              >
-                Reset pswd
-              </button>
+                title={t('Reset password')}
+              >{t('Reset pswd')}</button>
             )}
           </div>
         )}
         {error && <div className="visits-err">{error}</div>}
-        {users === null && <div className="visits-loading">Loading…</div>}
+        {users === null && <div className="visits-loading">{t('Loading…')}</div>}
         {users && users.length === 0 && (
-          <div className="visits-empty">No user yet.</div>
+          <div className="visits-empty">{t('No user yet.')}</div>
         )}
         {users && users.length > 0 && (
           // FIX311.2.1[deep-updated from FIX311.2.1(deep-old)]: column
@@ -310,13 +307,13 @@ export default function UsersPanel({ onClose }) {
           <table className="visits-table users-table">
             <thead>
               <tr>
-                <th>Username</th>
-                <th>Admin</th>
-                <th>Password</th>
-                <th>Access code</th>
-                <th>Locked out</th>
-                <th>Email</th>
-                <th>Projects</th>
+                <th>{t('Username')}</th>
+                <th>{t('Admin')}</th>
+                <th>{t('Password')}</th>
+                <th>{t('Access code')}</th>
+                <th>{t('Locked out')}</th>
+                <th>{t('Email')}</th>
+                <th>{t('Projects')}</th>
               </tr>
             </thead>
             <tbody>
@@ -447,6 +444,8 @@ export default function UsersPanel({ onClose }) {
 // duplicate check (FIX311.3.1.1.1) feeds back into the dialog before
 // the network round-trip; the backend re-checks on insert.
 function AddUserDialog({ busy, existingNames, existingEmails, onCancel, onSubmit }) {
+  // FIX509 i18n
+  const t = useT('317. Account creation panel');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [err, setErr] = useState(null);
@@ -455,14 +454,14 @@ function AddUserDialog({ busy, existingNames, existingEmails, onCancel, onSubmit
     e.preventDefault();
     const n = name.trim();
     const m = email.trim();
-    if (!n) { setErr('Name is required.'); return; }
-    if (!m) { setErr('Email is required.'); return; }
+    if (!n) { setErr(t('Name is required.')); return; }
+    if (!m) { setErr(t('Email is required.')); return; }
     if (existingNames.has(n.toLowerCase())) {
-      setErr('Name already in use.');
+      setErr(t('Name already in use.'));
       return;
     }
     if (existingEmails.has(m.toLowerCase())) {
-      setErr('Email already in use.');
+      setErr(t('Email already in use.'));
       return;
     }
     setErr(null);
@@ -477,11 +476,9 @@ function AddUserDialog({ busy, existingNames, existingEmails, onCancel, onSubmit
         onSubmit={submit}
       >
         <header className="visits-header">
-          <h2>Add user</h2>
+          <h2>{t('Add user')}</h2>
         </header>
-        <label>
-          Name
-          <input
+        <label>{t('Name')}<input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -489,9 +486,7 @@ function AddUserDialog({ busy, existingNames, existingEmails, onCancel, onSubmit
             required
           />
         </label>
-        <label>
-          Email
-          <input
+        <label>{t('Email')}<input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -500,11 +495,9 @@ function AddUserDialog({ busy, existingNames, existingEmails, onCancel, onSubmit
         </label>
         {err && <div className="visits-err">{err}</div>}
         <div className="users-add-actions">
-          <button type="button" onClick={onCancel} disabled={busy}>
-            Cancel
-          </button>
+          <button type="button" onClick={onCancel} disabled={busy}>{t('Cancel')}</button>
           <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? '…' : 'Ok'}
+            {busy ? '…' : t('Ok')}
           </button>
         </div>
       </form>
@@ -518,6 +511,8 @@ function AddUserDialog({ busy, existingNames, existingEmails, onCancel, onSubmit
 // than the message so it reads as a heading, not a native browser
 // confirm() (which can't be styled at all).
 function ConfirmDialog({ title, message, busy, onCancel, onConfirm }) {
+  // FIX509 i18n
+  const t = useT('312. User panel');
   return (
     <div className="modal-backdrop" onClick={onCancel}>
       <div
@@ -528,11 +523,9 @@ function ConfirmDialog({ title, message, busy, onCancel, onConfirm }) {
         <div className="confirm-dialog-title">{title}</div>
         <div className="confirm-dialog-message">{message}</div>
         <div className="confirm-dialog-actions">
-          <button type="button" className="btn-cancel" onClick={onCancel} disabled={busy}>
-            Cancel
-          </button>
+          <button type="button" className="btn-cancel" onClick={onCancel} disabled={busy}>{t('Cancel')}</button>
           <button type="button" className="btn-primary" onClick={onConfirm} disabled={busy}>
-            {busy ? '…' : 'Ok'}
+            {busy ? '…' : t('Ok')}
           </button>
         </div>
       </div>
@@ -560,6 +553,8 @@ function UserPanel({
   onCancel,
   onSubmit,
 }) {
+  // FIX509 i18n
+  const t = useT('312. User panel');
   const initialPicked = useMemo(
     () => new Set((user?.projects || []).map((p) => p.id)),
     [user],
@@ -596,10 +591,10 @@ function UserPanel({
               [x] project2
               ...
             [Cancel][Save] */}
-        <div className="panel-user-title">User {user.name}</div>
+        <div className="panel-user-title">{t('User {name}', { name: user.name })}</div>
         {/* FIX312.2.1 Field 'Name'. */}
         <div className="panel-user-row">
-          <span className="panel-user-row-label">Name</span>
+          <span className="panel-user-row-label">{t('Name')}</span>
           <input
             type="text"
             value={name}
@@ -612,7 +607,7 @@ function UserPanel({
             opening a user with no shared project). */}
         {canSeeEmail && (
           <div className="panel-user-row">
-            <span className="panel-user-row-label">Email</span>
+            <span className="panel-user-row-label">{t('Email')}</span>
             <input
               type="text"
               value={email}
@@ -625,9 +620,9 @@ function UserPanel({
             project. Admins see all; others only their own managed
             projects. */}
         <div className="panel-user-projects">
-          <div className="panel-user-projects-label">Projects</div>
+          <div className="panel-user-projects-label">{t('Projects')}</div>
           {visibleProjects.length === 0 ? (
-            <div className="visits-empty">No project to grant.</div>
+            <div className="visits-empty">{t('No project to grant.')}</div>
           ) : (
             <ul
               className="panel-user-projects-list"
@@ -650,9 +645,7 @@ function UserPanel({
         </div>
         <div className="panel-user-actions">
           {/* FIX312.2.10 Button Cancel. */}
-          <button type="button" onClick={onCancel} disabled={busy}>
-            Cancel
-          </button>
+          <button type="button" onClick={onCancel} disabled={busy}>{t('Cancel')}</button>
           {/* FIX312.2.11 Button Save: name + email + projects. */}
           <button
             type="button"
@@ -660,7 +653,7 @@ function UserPanel({
             onClick={() => onSubmit({ name, email, projectIds: [...picked] })}
             disabled={busy}
           >
-            {busy ? '…' : 'Save'}
+            {busy ? '…' : t('Save')}
           </button>
         </div>
       </div>

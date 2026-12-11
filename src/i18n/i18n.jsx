@@ -9,15 +9,35 @@ import {
 import { listLanguages } from '../data/backend.js';
 
 // FIX509 <panel-language-setup> runtime:
-//   - LanguageProvider loads the language list once on mount, picks
-//     an active language (localStorage > browser > server-default),
-//     and exposes the t() helper that resolves keys with a chain of
-//     fallbacks: active → server-default → hardcoded I18N_KEY_INDEX.
+//   - LanguageProvider loads the language list once on mount and
+//     exposes t(), which resolves keys: UI language → server-default
+//     → key literal (the EN reference text).
+//   - UI language = server-default (EN) until a language switch
+//     exists. activeCode is only the column edited in the Language
+//     tab (localStorage > browser > default); it does not drive the UI.
 //   - Listens to the 'language:updated' event so the setup panel can
 //     refetch after edits without a page reload.
 const LanguageContext = createContext(null);
 
 const ACTIVE_LANG_KEY = 'sc-active-lang';
+
+function substVars(out, vars) {
+  if (vars) {
+    for (const [name, value] of Object.entries(vars)) {
+      out = out.split(`{${name}}`).join(value == null ? '' : String(value));
+    }
+  }
+  return out;
+}
+
+// FIX509 tr(section, key, vars): translator for code outside React
+// components (data layer, import checks, helpers). Uses the provider's
+// current t(); before the provider mounts it returns the EN key.
+let currentT = null;
+export function tr(section, key, vars) {
+  if (currentT) return currentT(section, key, vars);
+  return substVars(key, vars && typeof vars === 'object' ? vars : null);
+}
 
 // Browser language can look like 'fr-FR'; normalize to the bare
 // primary tag so 'fr-FR' and 'fr-CA' both match a 'fr' language row.
@@ -88,6 +108,8 @@ export function LanguageProvider({ children }) {
     () => languages.find((l) => l.is_default) || null,
     [languages],
   );
+  // FIX509 UI language: pinned to the default (EN) until a switch exists.
+  const uiLang = defaultLang;
 
   // FIX509 resolution order: active → default → key literal.
   // Keys are scoped to a section ('420. Contact panel', …) so the
@@ -106,24 +128,20 @@ export function LanguageProvider({ children }) {
     const vars = isVars ? varsOrFallback : null;
     const fallback = !isVars ? varsOrFallback : undefined;
 
-    const a = activeLang?.labels?.[section]?.[key];
+    const a = uiLang?.labels?.[section]?.[key];
     const d = defaultLang?.labels?.[section]?.[key];
-    let out = a || d || (typeof fallback === 'string' ? fallback : key);
-    if (vars) {
-      for (const [name, value] of Object.entries(vars)) {
-        out = out.split(`{${name}}`).join(value == null ? '' : String(value));
-      }
-    }
-    return out;
-  }, [activeLang, defaultLang]);
+    return substVars(a || d || (typeof fallback === 'string' ? fallback : key), vars);
+  }, [uiLang, defaultLang]);
+  currentT = t;
 
   const value = useMemo(() => ({
     languages,
     activeCode: activeLang?.code || '',
+    uiCode: uiLang?.code || '',
     setActiveCode,
     t,
     reload,
-  }), [languages, activeLang, setActiveCode, t, reload]);
+  }), [languages, activeLang, uiLang, setActiveCode, t, reload]);
 
   return (
     <LanguageContext.Provider value={value}>

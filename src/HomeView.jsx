@@ -11,6 +11,7 @@ import {
   isLocalModeActive,
   createLocalProject,
 } from './data/backend.js';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX400: Home page.
 // FIX400.2.2 / FIX400.2.2.0 <button-sign-in>
@@ -26,6 +27,8 @@ import {
 // FIX400.4.8 [ex-400.2.1.2] public projects visible to anyone
 // FIX400.4.9 [ex-400.2.1.3] private projects visible to admin/managers
 export default function HomeView({ onOpenProject }) {
+  // FIX509 i18n
+  const t = useT('400. App home page');
   const { token, profile, signOut, configured, inMaintenance } = useAuth();
   const [projects, setProjects] = useState(null);
   const [error, setError] = useState(null);
@@ -130,7 +133,7 @@ export default function HomeView({ onOpenProject }) {
             body: d.coverFile,
           });
           if (!putRes.ok) {
-            throw new Error(`Upload ${p.name}: ${putRes.status}`);
+            throw new Error(t('Upload {name}: {status}', { name: p.name, status: putRes.status }));
           }
           patch.cover_image_key = sign.storage_key;
         }
@@ -169,7 +172,7 @@ export default function HomeView({ onOpenProject }) {
   // case here).
   const confirmCreateLocal = async () => {
     const name = createLocalName.trim();
-    if (!name) { setCreateLocalError('Enter a name'); return; }
+    if (!name) { setCreateLocalError(t('Enter a name')); return; }
     setCreateLocalBusy(true);
     setCreateLocalError(null);
     try {
@@ -200,9 +203,7 @@ export default function HomeView({ onOpenProject }) {
                 className="sc-menu-trigger"
                 data-yagu-id="button-edit-project"
                 onClick={enterEdit}
-              >
-                Edit
-              </button>
+              >{t('Edit')}</button>
             )}
             {showSaveCancel && (
               <>
@@ -212,9 +213,7 @@ export default function HomeView({ onOpenProject }) {
                   data-yagu-id="button-cancel-edit-project"
                   onClick={cancelEdit}
                   disabled={saving}
-                >
-                  Cancel
-                </button>
+                >{t('Cancel')}</button>
                 <button
                   type="button"
                   className="sc-menu-trigger"
@@ -222,7 +221,7 @@ export default function HomeView({ onOpenProject }) {
                   onClick={saveEdit}
                   disabled={saving}
                 >
-                  {saving ? 'Saving…' : 'Save'}
+                  {saving ? t('Saving…') : t('Save')}
                 </button>
               </>
             )}
@@ -241,8 +240,8 @@ export default function HomeView({ onOpenProject }) {
               data-yagu-id="button-sign-out"
               onClick={signOut}
               disabled={editing}
-              aria-label="Sign out"
-              title="Sign out"
+              aria-label={t('Sign out')}
+              title={t('Sign out')}
             >
               <IconSignOut size={22} />
             </button>
@@ -257,8 +256,8 @@ export default function HomeView({ onOpenProject }) {
             data-yagu-id="button-sign-in"
             onClick={() => setSignInOpen(true)}
             disabled={!configured}
-            aria-label="Sign in"
-            title={configured ? 'Sign in' : 'Sign-in not configured'}
+            aria-label={t('Sign in')}
+            title={configured ? t('Sign in') : t('Sign-in not configured')}
           >
             <IconSignIn size={22} />
           </button>
@@ -273,14 +272,12 @@ export default function HomeView({ onOpenProject }) {
         {/* FIX410.1.1.6.2: big-letters banner, above the page title,
             while <website-In-maintenance> is set. */}
         {inMaintenance && (
-          <p className="home-maintenance-banner" data-yagu-id="home-maintenance-banner">
-            Website in maintenance
-          </p>
+          <p className="home-maintenance-banner" data-yagu-id="home-maintenance-banner">{t('Website in maintenance')}</p>
         )}
         {/* FIX400.2.11 + FIX400.2.11.1 'Showcase' title, centred,
             big. Not translated — the app name stays 'Showcase' in
             every locale. */}
-        <h1 className="home-title">Showcase</h1>
+        <h1 className="home-title">{t('Showcase')}</h1>
 
         {/* FIX680.1.1 / FIX680.1.2: local-app-only — shown once
             listProjects() has fallen back to disk (no connection to the
@@ -290,26 +287,24 @@ export default function HomeView({ onOpenProject }) {
             entry point inside an already-open project's <menu-projects>). */}
         {localMode && (
           <div className="home-local-banner" data-yagu-id="local-mode-banner">
-            <span>No connection to the public database — showing local projects only.</span>
+            <span>{t('No connection to the public database — showing local projects only.')}</span>
             <button
               type="button"
               className="sc-menu-trigger"
               data-yagu-id="button-create-local-project"
               onClick={() => { setCreateLocalName(''); setCreateLocalError(null); setCreateLocalOpen(true); }}
-            >
-              Create local project
-            </button>
+            >{t('Create local project')}</button>
           </div>
         )}
 
         {/* FIX400.2.1: project list — name, image, front-introduction
             per card. */}
-        {error && <div className="home-err">Backend error: {error}</div>}
+        {error && <div className="home-err">{t('Backend error: {error}', { error })}</div>}
 
-        {projects === null && !error && <div className="home-loading">Loading…</div>}
+        {projects === null && !error && <div className="home-loading">{t('Loading…')}</div>}
 
         {projects && projects.length === 0 && (
-          <div className="home-empty">No projects visible yet.</div>
+          <div className="home-empty">{t('No projects visible yet.')}</div>
         )}
 
         {projects && projects.length > 0 && (
@@ -345,7 +340,7 @@ export default function HomeView({ onOpenProject }) {
       {createLocalOpen && (
         <div className="setup-overlay" onMouseDown={() => !createLocalBusy && setCreateLocalOpen(false)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p>Local project name:</p>
+            <p>{t('Local project name:')}</p>
             <input
               type="text"
               data-yagu-id="input-create-local-project-name"
@@ -357,9 +352,7 @@ export default function HomeView({ onOpenProject }) {
             />
             {createLocalError && <div className="sc-viewer-err">{createLocalError}</div>}
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setCreateLocalOpen(false)} disabled={createLocalBusy}>
-                Cancel
-              </button>
+              <button type="button" onClick={() => setCreateLocalOpen(false)} disabled={createLocalBusy}>{t('Cancel')}</button>
               <button
                 type="button"
                 className="primary"
@@ -367,7 +360,7 @@ export default function HomeView({ onOpenProject }) {
                 onClick={confirmCreateLocal}
                 disabled={createLocalBusy}
               >
-                {createLocalBusy ? 'Creating…' : 'Create'}
+                {createLocalBusy ? t('Creating…') : t('Create')}
               </button>
             </div>
           </div>
@@ -385,6 +378,8 @@ function HomeProjectCard({
   onNameChange,
   onCoverDrop,
 }) {
+  // FIX509 i18n
+  const t = useT('400. App home page');
   const fileInputRef = useRef(null);
   const [dragOver, setDragOver] = useState(false);
 
@@ -427,7 +422,7 @@ function HomeProjectCard({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       onClick={editable ? (e) => { e.stopPropagation(); fileInputRef.current?.click(); } : undefined}
-      title={editable ? 'Drop an image or click to pick one' : undefined}
+      title={editable ? t('Drop an image or click to pick one') : undefined}
     >
       {/* FIX350.1.2.0 <project-img>: project cover image. */}
       {displayCoverUrl
@@ -435,7 +430,7 @@ function HomeProjectCard({
         : <div className="home-project-cover-placeholder" data-yagu-id="project-img" />}
       {editable && (
         <>
-          <div className="home-project-cover-hint">Drop image</div>
+          <div className="home-project-cover-hint">{t('Drop image')}</div>
           <input
             ref={fileInputRef}
             type="file"

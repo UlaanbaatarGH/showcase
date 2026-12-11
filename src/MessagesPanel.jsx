@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listContactMessages, listIpStats } from './data/backend.js';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX421 <panel-message-list>: list of contact messages.
 // Columns + order per FIX421.2.1.11: Date/time, IP Addr, Project,
@@ -8,6 +9,8 @@ import { listContactMessages, listIpStats } from './data/backend.js';
 // projectId, when provided, scopes the listing to a single project
 // (panel opened from a project's Admin menu — FIX421.1).
 export default function MessagesPanel({ onClose, projectId = null }) {
+  // FIX509 i18n
+  const t = useT('421. Message list panel');
   const [rows, setRows] = useState(null);
   const [ipNames, setIpNames] = useState({});
   const [error, setError] = useState(null);
@@ -54,17 +57,15 @@ export default function MessagesPanel({ onClose, projectId = null }) {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="visits-header">
-          <h2>Messages</h2>
-          <button type="button" className="btn-link" onClick={onClose}>
-            Close
-          </button>
+          <h2>{t('Messages')}</h2>
+          <button type="button" className="btn-link" onClick={onClose}>{t('Close')}</button>
         </header>
         {error && <div className="visits-err">{error}</div>}
         {rows === null && !error && (
-          <div className="visits-loading">Loading…</div>
+          <div className="visits-loading">{t('Loading…')}</div>
         )}
         {rows && rows.length === 0 && (
-          <div className="visits-empty">No message yet.</div>
+          <div className="visits-empty">{t('No message yet.')}</div>
         )}
         {rows && rows.length > 0 && (
           <div className="panel-message-list-scroll">
@@ -73,21 +74,21 @@ export default function MessagesPanel({ onClose, projectId = null }) {
                 <tr>
                   {/* FIX421.2.1.11 column order. */}
                   {/* FIX421.2.1.1 / .1.0 <msg-date-time> */}
-                  <th>Date / time</th>
+                  <th>{t('Date / time')}</th>
                   {/* FIX421.2.1.8 / .8.0 <visitor-ip-addr> */}
-                  <th>IP Addr</th>
+                  <th>{t('IP Addr')}</th>
                   {/* FIX421.2.1.2 / .2.0 <msg-project> */}
-                  <th>Project</th>
+                  <th>{t('Project')}</th>
                   {/* FIX421.2.1.3 / .3.0 <msg-sender> */}
-                  <th>Sender</th>
+                  <th>{t('Sender')}</th>
                   {/* FIX421.2.1.4 / .4.0 <msg-subject> */}
-                  <th>Subject</th>
+                  <th>{t('Subject')}</th>
                   {/* FIX421.2.1.5 / .5.0 <msg-message> */}
-                  <th>Message</th>
+                  <th>{t('Message')}</th>
                   {/* FIX421.2.1.6 / .6.0 <msg-reply-addr> */}
-                  <th>Reply addr</th>
+                  <th>{t('Reply addr')}</th>
                   {/* FIX421.2.1.7 / .7.0 <msg-valid-reply-addr> */}
-                  <th>Valid addr</th>
+                  <th>{t('Valid addr')}</th>
                 </tr>
               </thead>
               <tbody>

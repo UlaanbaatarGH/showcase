@@ -9,6 +9,7 @@ import {
   deleteSharedValue,
 } from './data/backend.js';
 import { IconAdd, IconDelete } from './Icons.jsx';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX415 <panel-shared-data>: admin-defined global properties, each
 // with a list of values. Left: properties; right: values of the
@@ -59,6 +60,8 @@ function EditableRow({ text, selected, onSelect, onSave, onDelete, deleteTitle }
 }
 
 function AddRow({ placeholder, onAdd, disabled, multiline }) {
+  // FIX509 i18n
+  const t = useT('415. Shared data panel');
   const [text, setText] = useState('');
   const submit = async () => {
     const v = multiline ? text : text.trim();
@@ -78,7 +81,7 @@ function AddRow({ placeholder, onAdd, disabled, multiline }) {
         value={text}
         placeholder={placeholder}
         disabled={disabled}
-        title={multiline ? 'One value per line — Ctrl+Enter or + adds them all' : undefined}
+        title={multiline ? t('One value per line — Ctrl+Enter or + adds them all') : undefined}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key !== 'Enter') return;
@@ -88,8 +91,8 @@ function AddRow({ placeholder, onAdd, disabled, multiline }) {
       <button
         type="button"
         className="shared-icon-btn"
-        title="Add"
-        aria-label="Add"
+        title={t('Add')}
+        aria-label={t('Add')}
         disabled={disabled || !text.trim()}
         onClick={submit}
       >
@@ -100,6 +103,8 @@ function AddRow({ placeholder, onAdd, disabled, multiline }) {
 }
 
 export default function SharedDataPanel({ onClose }) {
+  // FIX509 i18n
+  const t = useT('415. Shared data panel');
   const [items, setItems] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [error, setError] = useState(null);
@@ -137,7 +142,9 @@ export default function SharedDataPanel({ onClose }) {
   const removeProperty = async (p) => {
     const n = p.values.length;
     const ok = window.confirm(
-      `Delete property "${p.name}"${n ? ` and its ${n} value${n > 1 ? 's' : ''}` : ''}?`,
+      (n === 0 ? t('Delete property "{name}"?', { name: p.name })
+        : n === 1 ? t('Delete property "{name}" and its 1 value?', { name: p.name })
+        : t('Delete property "{name}" and its {n} values?', { name: p.name, n })),
     );
     if (!ok) return;
     const res = await run(() => deleteSharedProperty(p.id));
@@ -170,11 +177,11 @@ export default function SharedDataPanel({ onClose }) {
         firstErr ??= e.message || String(e);
       }
     }
-    if (failed.length) setError(`${failed.length} value(s) not added: ${firstErr}`);
+    if (failed.length) setError(t('{count} value(s) not added: {firstErr}', { count: failed.length, firstErr }));
     return failed.join('\n');
   };
   const removeValue = async (v) => {
-    if (!window.confirm(`Delete value "${v.value}"?`)) return;
+    if (!window.confirm(t('Delete value "{value}"?', { value: v.value }))) return;
     await run(() => deleteSharedValue(v.id));
   };
 
@@ -186,20 +193,18 @@ export default function SharedDataPanel({ onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="visits-header">
-          <h2>Shared data</h2>
-          <button type="button" className="btn-link" onClick={onClose}>
-            Close
-          </button>
+          <h2>{t('Shared data')}</h2>
+          <button type="button" className="btn-link" onClick={onClose}>{t('Close')}</button>
         </header>
         {error && <div className="visits-err">{error}</div>}
-        {items === null && !error && <div className="visits-loading">Loading…</div>}
+        {items === null && !error && <div className="visits-loading">{t('Loading…')}</div>}
         {items !== null && (
           <div className="shared-body">
             {/* FIX415.2.1 <list-shared-property>: shared properties. */}
             <section className="shared-col">
-              <h3>Properties</h3>
-              <AddRow placeholder="New property" onAdd={addProperty} />
-              {items.length === 0 && <div className="visits-empty">No properties yet.</div>}
+              <h3>{t('Properties')}</h3>
+              <AddRow placeholder={t('New property')} onAdd={addProperty} />
+              {items.length === 0 && <div className="visits-empty">{t('No properties yet.')}</div>}
               <ul className="shared-list">
                 {items.map((p) => (
                   <EditableRow
@@ -215,15 +220,15 @@ export default function SharedDataPanel({ onClose }) {
               </ul>
             </section>
             <section className="shared-col">
-              <h3>{selected ? `Values of ${selected.name}` : 'Values'}</h3>
+              <h3>{selected ? t('Values of {name}', { name: selected.name }) : t('Values')}</h3>
               <AddRow
-                placeholder="New value(s), one per line"
+                placeholder={t('New value(s), one per line')}
                 disabled={!selected}
                 multiline
                 onAdd={addValues}
               />
               {selected && selected.values.length === 0 && (
-                <div className="visits-empty">No values yet.</div>
+                <div className="visits-empty">{t('No values yet.')}</div>
               )}
               <ul className="shared-list">
                 {(selected?.values || []).map((v) => (

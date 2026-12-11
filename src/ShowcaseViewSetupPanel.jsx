@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { saveSetup } from './data/backend.js';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX503.3.2 + FIX504[ex-500.2.3] <panel-showcase-view-setup>: standalone popup that
 // displays only the Showcase view setup (columns, folder column new name,
@@ -16,6 +17,8 @@ export default function ShowcaseViewSetupPanel({
   onLocalSave,
   onLocalReset,
 }) {
+  // FIX509 i18n
+  const t = useT('504. Item list column setup panel');
   const [showcase, setShowcase] = useState(() => {
     // FIX504.2.1.2.1.3: no default items in the list — start from
     // whatever was saved, even if empty.
@@ -40,13 +43,13 @@ export default function ShowcaseViewSetupPanel({
   };
   const displayedColumnName = (col) => {
     if (col.type === 'folder_name') return '#';
-    if (col.type === 'img') return 'Img';
-    if (col.type === 'img_size') return 'Img size'; // FIX504.2.1.2.2.4
-    if (col.type === 'img_zoom') return 'Img zoom factor'; // FIX504.2.1.2.2.5
-    if (col.type === 'my_rating') return 'My Rating'; // FIX352.3.4.5
+    if (col.type === 'img') return t('Img');
+    if (col.type === 'img_size') return t('Img size'); // FIX504.2.1.2.2.4
+    if (col.type === 'img_zoom') return t('Img zoom factor'); // FIX504.2.1.2.2.5
+    if (col.type === 'my_rating') return t('My Rating'); // FIX352.3.4.5
     if (col.type === 'property') {
       const p = (properties ?? []).find((pp) => pp.id === col.property_id);
-      return p?.label || '(missing property)';
+      return p?.label || t('(missing property)');
     }
     return col.type;
   };
@@ -61,20 +64,20 @@ export default function ShowcaseViewSetupPanel({
     if (!used.has('folder_name'))
       options.push({ key: 'folder_name', label: '#', create: () => ({ type: 'folder_name' }) });
     if (!used.has('img'))
-      options.push({ key: 'img', label: 'With image', create: () => ({ type: 'img' }) });
+      options.push({ key: 'img', label: t('With image'), create: () => ({ type: 'img' }) });
     // FIX504.2.1.2.2.4 <Image size>: predefined column = total size of all
     // the item's images.
     if (!used.has('img_size'))
-      options.push({ key: 'img_size', label: 'Img size', create: () => ({ type: 'img_size' }) });
+      options.push({ key: 'img_size', label: t('Img size'), create: () => ({ type: 'img_size' }) });
     // FIX504.2.1.2.2.5: predefined column = the item's max image zoom factor.
     if (!used.has('img_zoom'))
-      options.push({ key: 'img_zoom', label: 'Img zoom factor', create: () => ({ type: 'img_zoom' }) });
+      options.push({ key: 'img_zoom', label: t('Img zoom factor'), create: () => ({ type: 'img_zoom' }) });
     // FIX352.3.4.5 <role-rater>: 'My Rating' is auto-available the moment
     // the role is granted — not admin-configured like the retired
     // per-arbitrary-rater column type this replaces (FIX504.2.1.2.2.6
     // (deep-old)).
     if (isRegisteredRater && !used.has('my_rating'))
-      options.push({ key: 'my_rating', label: 'My Rating', create: () => ({ type: 'my_rating' }) });
+      options.push({ key: 'my_rating', label: t('My Rating'), create: () => ({ type: 'my_rating' }) });
     for (const p of properties ?? []) {
       if ((p.label ?? '').trim() && !used.has(`prop_${p.id}`)) {
         options.push({
@@ -189,7 +192,7 @@ export default function ShowcaseViewSetupPanel({
         onClick={(e) => e.stopPropagation()}
       >
         <header className="setup-header">
-          <h2>Showcase columns</h2>
+          <h2>{t('Showcase columns')}</h2>
         </header>
         <div className="setup-body">
           <section className="setup-section">
@@ -201,35 +204,31 @@ export default function ShowcaseViewSetupPanel({
                 type="button"
                 onClick={() => moveSelectedBy(-1)}
                 disabled={!canMoveUp}
-                aria-label="Move up"
-              >
-                ↑ Move up
-              </button>
+                aria-label={t('Move up')}
+              >{t('↑ Move up')}</button>
               <button
                 type="button"
                 onClick={() => moveSelectedBy(1)}
                 disabled={!canMoveDown}
-                aria-label="Move down"
-              >
-                ↓ Move down
-              </button>
+                aria-label={t('Move down')}
+              >{t('↓ Move down')}</button>
             </div>
             <table className="setup-items">
               <thead>
                 <tr>
-                  <th>Column</th>
-                  <th style={{ width: '8rem' }}>Width hint</th>
-                  <th style={{ width: '4rem' }}>Wrap</th>
+                  <th>{t('Column')}</th>
+                  <th style={{ width: '8rem' }}>{t('Width hint')}</th>
+                  <th style={{ width: '4rem' }}>{t('Wrap')}</th>
                   {/* FIX504.2.1.2.1.3 / <input-row-order>: per-column
                       sort priority used by FIX504.5.1. */}
-                  <th style={{ width: '5rem' }}>Sort order</th>
+                  <th style={{ width: '5rem' }}>{t('Sort order')}</th>
                   <th style={{ width: '4rem' }} />
                 </tr>
               </thead>
               <tbody>
                 {showcase.columns.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="setup-empty">No columns.</td>
+                    <td colSpan={5} className="setup-empty">{t('No columns.')}</td>
                   </tr>
                 )}
                 {showcase.columns.map((col, i) => {
@@ -248,7 +247,7 @@ export default function ShowcaseViewSetupPanel({
                     >
                       <td>
                         {displayedColumnName(col)}
-                        {isDisabledMyRatingCol && ' (not a rater)'}
+                        {isDisabledMyRatingCol && t(' (not a rater)')}
                       </td>
                       <td>
                         <input
@@ -285,8 +284,8 @@ export default function ShowcaseViewSetupPanel({
                             e.stopPropagation();
                             removeColumn(i);
                           }}
-                          title="Remove"
-                          aria-label="Remove"
+                          title={t('Remove')}
+                          aria-label={t('Remove')}
                         >
                           ✕
                         </button>
@@ -298,9 +297,7 @@ export default function ShowcaseViewSetupPanel({
             </table>
             {addOptions.length > 0 && (
               <div className="setup-add-col">
-                <label>
-                  Add column:&nbsp;
-                  <select
+                <label>{t('Add column:')}<select
                     data-yagu-id="ddown-column-selector"
                     onChange={(e) => {
                       if (!e.target.value) return;
@@ -310,7 +307,7 @@ export default function ShowcaseViewSetupPanel({
                     }}
                     value=""
                   >
-                    <option value="">— pick one —</option>
+                    <option value="">{t('— pick one —')}</option>
                     {addOptions.map((o) => (
                       <option key={o.key} value={o.key}>
                         {o.label}
@@ -327,7 +324,7 @@ export default function ShowcaseViewSetupPanel({
                 FIX504.2.1.2.3.2 (updated): label and input on the same
                 line. */}
             <label className="setup-inline-row">
-              <span>New name for column &apos;#&apos;</span>
+              <span>{t('New name for column \'#\'')}</span>
               <input
                 type="text"
                 value={showcase.folder_column_name ?? ''}
@@ -348,10 +345,7 @@ export default function ShowcaseViewSetupPanel({
                 onChange={(e) =>
                   setShowcase({ ...showcase, roman_year_converter: e.target.checked })
                 }
-              />
-              Roman year converter — append Arabic year to values of any 'Year' property
-              written in Roman numerals (e.g. MDCXIII).
-            </label>
+              />{t('Roman year converter — append Arabic year to values of any \'Year\' property written in Roman numerals (e.g. MDCXIII).')}</label>
           </section>
         </div>
         {error && <div className="setup-error">{error}</div>}
@@ -365,16 +359,12 @@ export default function ShowcaseViewSetupPanel({
               type="button"
               onClick={handleReset}
               disabled={saving}
-              title="Discard local column changes and revert to the project defaults"
-            >
-              Reset
-            </button>
+              title={t('Discard local column changes and revert to the project defaults')}
+            >{t('Reset')}</button>
           )}
-          <button type="button" onClick={onCancel} disabled={saving}>
-            Cancel
-          </button>
+          <button type="button" onClick={onCancel} disabled={saving}>{t('Cancel')}</button>
           <button type="button" className="primary" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('Saving…') : t('Save')}
           </button>
         </footer>
       </div>

@@ -3,6 +3,7 @@ import { saveSetup, listSharedProperties } from './data/backend.js';
 import LanguageSetupPanel from './LanguageSetupPanel.jsx';
 import { IconAdd, IconDelete, IconMoveUp, IconMoveDown, RATING_ICONS } from './Icons.jsx';
 import { computePropertyValue } from './properties/formulas.js';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX507.4.5 <rating-icon>: exactly three fixed rating symbols -- green
 // tick (interested), orange question mark (not sure yet), red cross
@@ -56,6 +57,8 @@ export default function SetupPanel({
   //   - 'Image Captions' → <panel-img-caption-setup>   (FIX512 — content still being defined)
   //   - 'Rating'         → <panel-rating-setup>         (FIX507 — content still being defined)
   //   - 'Language'       → <panel-language-setup>      (FIX509)
+  // FIX509 i18n
+  const t = useT('505. Setup panel');
   const [activeTab, setActiveTab] = useState('general');
   const [properties, setProperties] = useState(() =>
     (initialProperties ?? []).map((p) => ({ ...p })),
@@ -656,7 +659,7 @@ export default function SetupPanel({
       >
         {/* FIX505.2.5: title is 'Setup'. */}
         <header className="setup-header">
-          <h2>Setup</h2>
+          <h2>{t('Setup')}</h2>
         </header>
         {/* FIX505.2 (updated): tab strip — General / Properties / Import /
             Image Captions / Rating / Language (FIX505.2.0 updated diagram).
@@ -669,16 +672,12 @@ export default function SetupPanel({
             type="button"
             className={activeTab === 'general' ? 'active' : ''}
             onClick={() => setActiveTab('general')}
-          >
-            General
-          </button>
+          >{t('General')}</button>
           <button
             type="button"
             className={activeTab === 'properties' ? 'active' : ''}
             onClick={() => setActiveTab('properties')}
-          >
-            Properties
-          </button>
+          >{t('Properties')}</button>
           {/* FIX505.2.6 <tab-import-setup>: opens <panel-import-setup>
               (FIX513). Sits between Properties and Image Captions per
               FIX505.2.0's updated tab order. No FIX505.3.x click-handler
@@ -689,9 +688,7 @@ export default function SetupPanel({
             className={activeTab === 'import' ? 'active' : ''}
             data-yagu-id="tab-import-setup"
             onClick={() => setActiveTab('import')}
-          >
-            Import
-          </button>
+          >{t('Import')}</button>
           {/* FIX505.2.5 / FIX505.2.5.0 <tab-img-caption-setup>: opens
               <panel-img-caption-setup> per FIX505.3.6. Sits between
               Properties and Rating per FIX505.2.0's updated tab order. */}
@@ -700,9 +697,7 @@ export default function SetupPanel({
             className={activeTab === 'imgCaption' ? 'active' : ''}
             data-yagu-id="tab-img-caption-setup"
             onClick={() => setActiveTab('imgCaption')}
-          >
-            Image Captions
-          </button>
+          >{t('Image Captions')}</button>
           {/* FIX505.2.3 <tab-rating-setup>: opens <panel-rating-setup>
               per FIX505.3.4. */}
           <button
@@ -710,23 +705,19 @@ export default function SetupPanel({
             className={activeTab === 'rating' ? 'active' : ''}
             data-yagu-id="tab-rating-setup"
             onClick={() => setActiveTab('rating')}
-          >
-            Rating
-          </button>
+          >{t('Rating')}</button>
           <button
             type="button"
             className={activeTab === 'language' ? 'active' : ''}
             data-yagu-id="tab-language-setup"
             onClick={() => setActiveTab('language')}
-          >
-            Language
-          </button>
+          >{t('Language')}</button>
         </div>
         <div className="setup-body">
           {activeTab === 'general' && (
             /* FIX508 <panel-general-info-setup>. */
             <section className="setup-section" data-yagu-id="panel-general-info-setup">
-              <h3>General</h3>
+              <h3>{t('General')}</h3>
               {/* FIX508.2.1 / <show-items-with-no-img>: drives FIX510.5.1
                   (Showcase list) and FIX374.2.15 (item grouping). Default
                   on (FIX508.2.1.1). */}
@@ -741,9 +732,7 @@ export default function SetupPanel({
                       show_items_with_no_img: e.target.checked,
                     })
                   }
-                />
-                Show items with no image
-              </label>
+                />{t('Show items with no image')}</label>
               {/* FIX508.2.2 / <show-items-with-no-date>: drives
                   FIX510.5.2 / FIX374.2.16. The date property itself is
                   picked on the Properties tab (FIX506.2.4 /
@@ -759,9 +748,7 @@ export default function SetupPanel({
                       show_items_with_no_date: e.target.checked,
                     })
                   }
-                />
-                Show items with no date
-              </label>
+                />{t('Show items with no date')}</label>
               {/* FIX508.2.3 / <setup-select-first-item>: when off (the
                   default), the Showcase view opens with no item selected. */}
               <label className="setup-checkbox-row">
@@ -775,15 +762,11 @@ export default function SetupPanel({
                       select_first_item: e.target.checked,
                     })
                   }
-                />
-                Select first item by default
-              </label>
+                />{t('Select first item by default')}</label>
               {/* FIX508.2.6 / <setup-initial-show-as>: defines
                   <select-catalogue-show-as>'s value at project opening.
                   Defaulted to 'Item list' (FIX508.2.6.2). */}
-              <label className="setup-checkbox-row">
-                Show item gallery at opening
-                <select
+              <label className="setup-checkbox-row">{t('Show item gallery at opening')}<select
                   data-yagu-id="setup-initial-show-as"
                   value={generalSetup.initial_show_as}
                   onChange={(e) =>
@@ -793,8 +776,8 @@ export default function SetupPanel({
                     })
                   }
                 >
-                  <option value="list">Item list</option>
-                  <option value="gallery">Item gallery</option>
+                  <option value="list">{t('Item list')}</option>
+                  <option value="gallery">{t('Item gallery')}</option>
                 </select>
               </label>
               {/* FIX508.2.4 + FIX508.2.4.2 + FIX508.2.4.3 + FIX508.5.1
@@ -811,23 +794,21 @@ export default function SetupPanel({
                 className="setup-short-label"
                 data-yagu-id="item-short-label"
               >
-                <h3 className="setup-short-label-title">Item short label</h3>
+                <h3 className="setup-short-label-title">{t('Item short label')}</h3>
                 <table className="setup-items">
                   <thead>
                     <tr>
-                      <th>Property</th>
-                      <th style={{ width: '6rem' }}>Prefix</th>
-                      <th style={{ width: '6rem' }}>Suffix</th>
-                      <th style={{ width: '7rem' }}>Max length</th>
+                      <th>{t('Property')}</th>
+                      <th style={{ width: '6rem' }}>{t('Prefix')}</th>
+                      <th style={{ width: '6rem' }}>{t('Suffix')}</th>
+                      <th style={{ width: '7rem' }}>{t('Max length')}</th>
                       <th style={{ width: '4rem' }} />
                     </tr>
                   </thead>
                   <tbody>
                     {shortLabelParts.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="setup-empty">
-                          No part defined yet — add one to enable a short label.
-                        </td>
+                        <td colSpan={5} className="setup-empty">{t('No part defined yet — add one to enable a short label.')}</td>
                       </tr>
                     )}
                     {shortLabelParts.map((part, i) => (
@@ -846,7 +827,7 @@ export default function SetupPanel({
                               );
                             }}
                           >
-                            <option value="">— pick a property —</option>
+                            <option value="">{t('— pick a property —')}</option>
                             {properties
                               .filter((p) => (p.label ?? '').trim())
                               .map((p) => (
@@ -869,7 +850,7 @@ export default function SetupPanel({
                               );
                             }}
                             placeholder="e.g. ["
-                            title="Text inserted before the value (only when value is non-empty)"
+                            title={t('Text inserted before the value (only when value is non-empty)')}
                           />
                         </td>
                         <td>
@@ -885,7 +866,7 @@ export default function SetupPanel({
                               );
                             }}
                             placeholder="e.g. ]"
-                            title="Text inserted after the value (only when value is non-empty)"
+                            title={t('Text inserted after the value (only when value is non-empty)')}
                           />
                         </td>
                         <td>
@@ -901,7 +882,7 @@ export default function SetupPanel({
                                 ),
                               );
                             }}
-                            title="0 = no truncation"
+                            title={t('0 = no truncation')}
                           />
                         </td>
                         <td className="setup-row-actions">
@@ -919,7 +900,7 @@ export default function SetupPanel({
                               )
                             }
                             disabled={i === 0}
-                            aria-label="Move up"
+                            aria-label={t('Move up')}
                           >
                             ↑
                           </button>
@@ -937,7 +918,7 @@ export default function SetupPanel({
                               )
                             }
                             disabled={i === shortLabelParts.length - 1}
-                            aria-label="Move down"
+                            aria-label={t('Move down')}
                           >
                             ↓
                           </button>
@@ -948,7 +929,7 @@ export default function SetupPanel({
                                 prev.filter((_, idx) => idx !== i),
                               )
                             }
-                            aria-label="Remove"
+                            aria-label={t('Remove')}
                           >
                             ✕
                           </button>
@@ -966,15 +947,13 @@ export default function SetupPanel({
                       { property_id: null, max_length: 0, prefix: '', suffix: '' },
                     ])
                   }
-                >
-                  + Add part
-                </button>
+                >{t('+ Add part')}</button>
               </div>
               {/* FIX508.2.5 / <setup-properties-gsheet>: the gsheet URL
                   <cmd-import-properties-gsheet> (FIX370.4.1) reads
                   from and <cmd-open-properties-gsheet> (FIX375) opens. */}
               <label className="setup-inline-row">
-                <span>Properties Google sheet</span>
+                <span>{t('Properties Google sheet')}</span>
                 <input
                   type="text"
                   data-yagu-id="setup-properties-gsheet"
@@ -997,10 +976,8 @@ export default function SetupPanel({
                FIX512.2.0[ex-512.2.1] diagram: an Add/Del toolbar above
                <setup-table-caption-rules>. */
             <section className="setup-section" data-yagu-id="panel-img-caption-setup">
-              <h3>Image Captions</h3>
-              <p className="setup-hint">
-                Create automatic image captions based on item properties.
-              </p>
+              <h3>{t('Image Captions')}</h3>
+              <p className="setup-hint">{t('Create automatic image captions based on item properties.')}</p>
               {/* FIX512.2.0[ex-512.2.1] diagram order: Add, Del, Up, Down
                   (left to right), unlike the Rating tab's Del-then-Add
                   toolbar above. */}
@@ -1010,8 +987,8 @@ export default function SetupPanel({
                   className="users-add"
                   data-yagu-id="cmd-add-rule"
                   onClick={addCaptionRule}
-                  aria-label="Add rule"
-                  title="Add rule"
+                  aria-label={t('Add rule')}
+                  title={t('Add rule')}
                 >
                   <IconAdd size={20} />
                 </button>
@@ -1021,8 +998,8 @@ export default function SetupPanel({
                   data-yagu-id="cmd-del-rule"
                   onClick={() => setRuleDeleteConfirm(true)}
                   disabled={selectedRuleIdxs.size === 0}
-                  aria-label="Delete rule"
-                  title="Delete selected rule(s)"
+                  aria-label={t('Delete rule')}
+                  title={t('Delete selected rule(s)')}
                 >
                   <IconDelete size={20} />
                 </button>
@@ -1035,8 +1012,8 @@ export default function SetupPanel({
                   data-yagu-id="cmd-move-up"
                   onClick={() => moveSelectedRuleBy(-1)}
                   disabled={selectedRuleIdxs.size !== 1 || [...selectedRuleIdxs][0] === 0}
-                  aria-label="Move rule up"
-                  title="Move rule up"
+                  aria-label={t('Move rule up')}
+                  title={t('Move rule up')}
                 >
                   <IconMoveUp size={20} />
                 </button>
@@ -1048,8 +1025,8 @@ export default function SetupPanel({
                   disabled={
                     selectedRuleIdxs.size !== 1 || [...selectedRuleIdxs][0] === imgCaptionRules.length - 1
                   }
-                  aria-label="Move rule down"
-                  title="Move rule down"
+                  aria-label={t('Move rule down')}
+                  title={t('Move rule down')}
                 >
                   <IconMoveDown size={20} />
                 </button>
@@ -1059,7 +1036,7 @@ export default function SetupPanel({
                   rules table per the diagram. Drives the rendered
                   caption's font size (FIX520.2.6 updated). */}
               <label className="setup-inline-row">
-                <span>Caption font height</span>
+                <span>{t('Caption font height')}</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -1089,9 +1066,7 @@ export default function SetupPanel({
                   height above -- not the checkbox-then-text order every
                   other checkbox in this panel (e.g. Enable item rating)
                   happens to use. */}
-              <label className="setup-checkbox-row">
-                Show Category filter
-                <input
+              <label className="setup-checkbox-row">{t('Show Category filter')}<input
                   data-yagu-id="cmd-show-filter1"
                   type="checkbox"
                   checked={showCategoryFilter}
@@ -1101,9 +1076,7 @@ export default function SetupPanel({
                   }}
                 />
               </label>
-              <label className="setup-checkbox-row">
-                Show Shape filter
-                <input
+              <label className="setup-checkbox-row">{t('Show Shape filter')}<input
                   data-yagu-id="cmd-show-filter2"
                   type="checkbox"
                   checked={showShapeFilter}
@@ -1121,11 +1094,11 @@ export default function SetupPanel({
                       while <cmd-show-filter1> is checked), Shape (shown
                       only while <cmd-show-filter2> is checked), Caption. */}
                   <tr>
-                    <th style={{ width: '7rem' }}>Target</th>
+                    <th style={{ width: '7rem' }}>{t('Target')}</th>
                     {showCategoryFilter && (
-                      <th style={{ width: '14rem' }} colSpan={2}>Category</th>
+                      <th style={{ width: '14rem' }} colSpan={2}>{t('Category')}</th>
                     )}
-                    {showShapeFilter && <th style={{ width: '10rem' }}>Shape</th>}
+                    {showShapeFilter && <th style={{ width: '10rem' }}>{t('Shape')}</th>}
                     {/* FIX512.2.2.2 (updated, twice): header label
                         shortened 'Caption rule' -> 'Caption', and the id
                         renamed <img-caption-rule> -> <img-caption-text>
@@ -1135,7 +1108,7 @@ export default function SetupPanel({
                         Explicit min-width (paired with setup-panel-wide
                         above) so most {Prop} formulas fit on one line
                         instead of wrapping in the rows=2 textarea. */}
-                    <th style={{ minWidth: '40rem' }}>Caption</th>
+                    <th style={{ minWidth: '40rem' }}>{t('Caption')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1144,9 +1117,7 @@ export default function SetupPanel({
                       <td
                         colSpan={2 + (showCategoryFilter ? 2 : 0) + (showShapeFilter ? 1 : 0)}
                         className="setup-empty"
-                      >
-                        No caption rule defined.
-                      </td>
+                      >{t('No caption rule defined.')}</td>
                     </tr>
                   )}
                   {imgCaptionRules.map((r, i) => (
@@ -1168,8 +1139,8 @@ export default function SetupPanel({
                           value={r.target ?? 'Image'}
                           onChange={(e) => updateCaptionRule(i, { target: e.target.value })}
                         >
-                          <option value="Image">Image</option>
-                          <option value="Thumbnail">Thumbnail</option>
+                          <option value="Image">{t('Image')}</option>
+                          <option value="Thumbnail">{t('Thumbnail')}</option>
                         </select>
                       </td>
                       {/* FIX512.2.2.1.1[ex-512.2.2.4] (updated) <img-caption-op>:
@@ -1185,7 +1156,7 @@ export default function SetupPanel({
                             onChange={(e) => updateCaptionRule(i, { op: e.target.value })}
                           >
                             <option value="is">is</option>
-                            <option value="starts with">starts with</option>
+                            <option value="starts with">{t('starts with')}</option>
                           </select>
                         </td>
                       )}
@@ -1204,7 +1175,7 @@ export default function SetupPanel({
                             value={r.category ?? ''}
                             onChange={(e) => updateCaptionRule(i, { category: e.target.value })}
                           >
-                            <option value="">— none —</option>
+                            <option value="">{t('— none —')}</option>
                             {categoryValueOptions.map((v) => (
                               <option key={v} value={v}>{v}</option>
                             ))}
@@ -1223,7 +1194,7 @@ export default function SetupPanel({
                             value={r.shape ?? ''}
                             onChange={(e) => updateCaptionRule(i, { shape: e.target.value })}
                           >
-                            <option value="">— none —</option>
+                            <option value="">{t('— none —')}</option>
                             {shapeValueOptions.map((v) => (
                               <option key={v} value={v}>{v}</option>
                             ))}
@@ -1253,7 +1224,7 @@ export default function SetupPanel({
           {activeTab === 'rating' && (
             /* FIX507.0 <panel-rating-setup>: opened via FIX505.3.4. */
             <section className="setup-section" data-yagu-id="panel-rating-setup">
-              <h3>Rating</h3>
+              <h3>{t('Rating')}</h3>
               {/* FIX507.2.1 <field-enable-rating>: unchecked by default
                   (FIX507.2.1.2). FIX507.4.1: gates rating on items and
                   the rating column picker (FIX504.2.1.2.2.6.1) — doesn't
@@ -1264,20 +1235,18 @@ export default function SetupPanel({
                   type="checkbox"
                   checked={ratingEnabled}
                   onChange={(e) => setRatingEnabled(e.target.checked)}
-                />
-                Enable item rating
-              </label>
+                />{t('Enable item rating')}</label>
 
               {/* FIX507.2.2 Section 'Rating values'. */}
-              <h3>Rating values</h3>
+              <h3>{t('Rating values')}</h3>
               <div className="setup-selectable-toolbar">
                 <button
                   type="button"
                   className="users-remove"
                   onClick={removeSelectedRatingValue}
                   disabled={selectedRatingValueIdx == null}
-                  aria-label="Delete rating value"
-                  title="Delete selected rating value"
+                  aria-label={t('Delete rating value')}
+                  title={t('Delete selected rating value')}
                 >
                   <IconDelete size={20} />
                 </button>
@@ -1285,8 +1254,8 @@ export default function SetupPanel({
                   type="button"
                   className="users-add"
                   onClick={addRatingValue}
-                  aria-label="Add rating value"
-                  title="Add rating value"
+                  aria-label={t('Add rating value')}
+                  title={t('Add rating value')}
                 >
                   <IconAdd size={20} />
                 </button>
@@ -1295,15 +1264,15 @@ export default function SetupPanel({
                 <thead>
                   <tr>
                     {/* FIX507.2.2.1.10: Rank first, then Text, then Icon. */}
-                    <th style={{ width: '4rem', textAlign: 'center' }}>Rank</th>
-                    <th>Text</th>
-                    <th style={{ width: '5rem', textAlign: 'center' }}>Icon</th>
+                    <th style={{ width: '4rem', textAlign: 'center' }}>{t('Rank')}</th>
+                    <th>{t('Text')}</th>
+                    <th style={{ width: '5rem', textAlign: 'center' }}>{t('Icon')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {ratingValues.length === 0 && (
                     <tr>
-                      <td colSpan={3} className="setup-empty">No rating value defined.</td>
+                      <td colSpan={3} className="setup-empty">{t('No rating value defined.')}</td>
                     </tr>
                   )}
                   {ratingValues.map((v, i) => {
@@ -1339,7 +1308,7 @@ export default function SetupPanel({
                               setSelectedRatingValueIdx(i);
                               setOpenIconPickerIdx(openIconPickerIdx === i ? null : i);
                             }}
-                            aria-label="Pick icon"
+                            aria-label={t('Pick icon')}
                           >
                             {RatingIcon ? <RatingIcon size={20} /> : '—'}
                           </button>
@@ -1387,9 +1356,7 @@ export default function SetupPanel({
                   type="checkbox"
                   checked={showRatingConflict}
                   onChange={(e) => setShowRatingConflict(e.target.checked)}
-                />
-                Show conflicts
-              </label>
+                />{t('Show conflicts')}</label>
               {/* FIX507.2.0 (updated) layout: 'Conflict when rank
                   {comparator} {threshold}' -- FIX507.2.6
                   <field-rating-conflict-comparator> (dropdown '<'/'>',
@@ -1399,7 +1366,7 @@ export default function SetupPanel({
                   Blank/invalid threshold falls back to 3 on blur rather
                   than blocking Save. */}
               <label className="setup-inline-row">
-                <span>Conflict when rank</span>
+                <span>{t('Conflict when rank')}</span>
                 <select
                   data-yagu-id="field-rating-conflict-comparator"
                   value={conflictComparator}
@@ -1439,7 +1406,7 @@ export default function SetupPanel({
                 h3 styling). setup-property-field mirrors setup-inline-row's
                 span+input pattern for a select instead. */}
             <label className="setup-property-field">
-              <span>Item key property</span>
+              <span>{t('Item key property')}</span>
               <select
                 data-yagu-id="setup-item-key-property"
                 value={itemFilters.item_key_property_id ?? ''}
@@ -1450,7 +1417,7 @@ export default function SetupPanel({
                   })
                 }
               >
-                <option value="">— none —</option>
+                <option value="">{t('— none —')}</option>
                 {properties
                   .filter((p) => p.id > 0 && (p.label ?? '').trim())
                   .map((p) => (
@@ -1462,15 +1429,15 @@ export default function SetupPanel({
             {/* FIX506.2.0 (updated): 'List of properties' and the
                 Add/Del/Up/Down toolbar share one line. */}
             <div className="setup-heading-toolbar">
-              <h3>List of properties</h3>
+              <h3>{t('List of properties')}</h3>
               <div className="setup-selectable-toolbar">
                 <button
                   type="button"
                   className="users-add"
                   data-yagu-id="cmd-add-ppty"
                   onClick={addProperty}
-                  aria-label="Add property"
-                  title="Add property"
+                  aria-label={t('Add property')}
+                  title={t('Add property')}
                 >
                   <IconAdd size={20} />
                 </button>
@@ -1480,8 +1447,8 @@ export default function SetupPanel({
                   data-yagu-id="cmd-delete-ppty"
                   onClick={handleDeletePropertiesClick}
                   disabled={selectedPropertyIdxs.size === 0}
-                  aria-label="Delete property"
-                  title="Delete selected property(s)"
+                  aria-label={t('Delete property')}
+                  title={t('Delete selected property(s)')}
                 >
                   <IconDelete size={20} />
                 </button>
@@ -1493,8 +1460,8 @@ export default function SetupPanel({
                   data-yagu-id="cmd-move-up-ppty"
                   onClick={() => moveSelectedPropertiesBy(-1)}
                   disabled={!propertySelBlock || propertySelBlock.lo <= 0}
-                  aria-label="Move property up"
-                  title="Move up"
+                  aria-label={t('Move property up')}
+                  title={t('Move up')}
                 >
                   <IconMoveUp size={20} />
                 </button>
@@ -1504,8 +1471,8 @@ export default function SetupPanel({
                   data-yagu-id="cmd-move-down-ppty"
                   onClick={() => moveSelectedPropertiesBy(1)}
                   disabled={!propertySelBlock || propertySelBlock.hi >= properties.length - 1}
-                  aria-label="Move property down"
-                  title="Move down"
+                  aria-label={t('Move property down')}
+                  title={t('Move down')}
                 >
                   <IconMoveDown size={20} />
                 </button>
@@ -1515,24 +1482,24 @@ export default function SetupPanel({
             <table className="setup-items" data-yagu-id="list-properties">
               <thead>
                 <tr>
-                  <th style={{ width: '3rem' }}>Id</th>
+                  <th style={{ width: '3rem' }}>{t('Id')}</th>
                   {/* FIX506.2.1.1.2 / <property-name> */}
-                  <th>Property name</th>
+                  <th>{t('Property name')}</th>
                   {/* FIX506.2.1.1.3 / <property-short-name>: optional
                       short label used in the Showcase column headers. */}
-                  <th style={{ width: '9rem' }}>Property short name</th>
+                  <th style={{ width: '9rem' }}>{t('Property short name')}</th>
                   {/* FIX506.2.1.1.4 / <input-property-trailing-values>:
                       tokens always sorted to the end (FIX510.2.1.5). */}
-                  <th style={{ width: '9rem' }}>Trailing values</th>
+                  <th style={{ width: '9rem' }}>{t('Trailing values')}</th>
                   {/* FIX506.2.1.1.5 / <input-property-accepted-value-set>:
                       enables the FIX506.5.5 / FIX510.2.1.5 semantics. */}
-                  <th style={{ width: '5rem', textAlign: 'center' }}>Value set</th>
+                  <th style={{ width: '5rem', textAlign: 'center' }}>{t('Value set')}</th>
                 </tr>
               </thead>
               <tbody>
                 {properties.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="setup-empty">No properties defined.</td>
+                    <td colSpan={5} className="setup-empty">{t('No properties defined.')}</td>
                   </tr>
                 )}
                 {properties.map((p, i) => (
@@ -1550,7 +1517,7 @@ export default function SetupPanel({
                         type="text"
                         value={p._raw !== undefined ? p._raw : formatPropertyInput(p)}
                         onChange={(e) => updatePropertyLabel(i, e.target.value)}
-                        placeholder="e.g. Year  —  or  pageCount = numberOf(pages)"
+                        placeholder={t('e.g. Year  —  or  pageCount = numberOf(pages)')}
                       />
                     </td>
                     <td>
@@ -1558,7 +1525,7 @@ export default function SetupPanel({
                         type="text"
                         value={p.short_label ?? ''}
                         onChange={(e) => updatePropertyShortLabel(i, e.target.value)}
-                        placeholder="(optional)"
+                        placeholder={t('(optional)')}
                       />
                     </td>
                     {sharedByName.has(parsePropertyInput(p._raw ?? formatPropertyInput(p)).label) ? (
@@ -1576,9 +1543,7 @@ export default function SetupPanel({
                               parsePropertyInput(p._raw ?? formatPropertyInput(p)).label,
                             ));
                           }}
-                        >
-                          Shared property
-                        </button>
+                        >{t('Shared property')}</button>
                       </td>
                     ) : (
                       <>
@@ -1615,7 +1580,7 @@ export default function SetupPanel({
                 value marks an item as deleted. Deleted items are hidden
                 from the Showcase list/sort/filter/grouping (FIX510.3). */}
             <label className="setup-property-field">
-              <span>Deleted-item flag property</span>
+              <span>{t('Deleted-item flag property')}</span>
               <select
                 value={itemFilters.deleted_property_id ?? ''}
                 onChange={(e) =>
@@ -1625,7 +1590,7 @@ export default function SetupPanel({
                   })
                 }
               >
-                <option value="">— none —</option>
+                <option value="">{t('— none —')}</option>
                 {properties
                   .filter((p) => p.id > 0 && (p.label ?? '').trim())
                   .map((p) => (
@@ -1640,7 +1605,7 @@ export default function SetupPanel({
                 on the General tab) to optionally hide items that
                 don't have a date. */}
             <label className="setup-property-field">
-              <span>Item date property</span>
+              <span>{t('Item date property')}</span>
               <select
                 data-yagu-id="setup-date-property"
                 value={itemFilters.date_property_id ?? ''}
@@ -1651,7 +1616,7 @@ export default function SetupPanel({
                   })
                 }
               >
-                <option value="">— none —</option>
+                <option value="">{t('— none —')}</option>
                 {properties
                   .filter((p) => p.id > 0 && (p.label ?? '').trim())
                   .map((p) => (
@@ -1665,7 +1630,7 @@ export default function SetupPanel({
                 Caption rules table's Category column (FIX512.2.2.1) with
                 that property's distinct values. */}
             <label className="setup-property-field">
-              <span>Item category property</span>
+              <span>{t('Item category property')}</span>
               <select
                 data-yagu-id="setup-category-property"
                 value={itemFilters.category_property_id ?? ''}
@@ -1676,7 +1641,7 @@ export default function SetupPanel({
                   })
                 }
               >
-                <option value="">— none —</option>
+                <option value="">{t('— none —')}</option>
                 {properties
                   .filter((p) => p.id > 0 && (p.label ?? '').trim())
                   .map((p) => (
@@ -1690,7 +1655,7 @@ export default function SetupPanel({
                 Image Caption rules table's Shape column (FIX512.2.2.3),
                 independent of Category (FIX512.4.1 updated). */}
             <label className="setup-property-field">
-              <span>Item shape property</span>
+              <span>{t('Item shape property')}</span>
               <select
                 data-yagu-id="setup-shape-property"
                 value={itemFilters.shape_property_id ?? ''}
@@ -1701,7 +1666,7 @@ export default function SetupPanel({
                   })
                 }
               >
-                <option value="">— none —</option>
+                <option value="">{t('— none —')}</option>
                 {properties
                   .filter((p) => p.id > 0 && (p.label ?? '').trim())
                   .map((p) => (
@@ -1717,18 +1682,18 @@ export default function SetupPanel({
                preliminary scaffolding limited to the one field FIX513.2.1
                defines, same posture the Image Captions tab started from. */
             <section className="setup-section" data-yagu-id="panel-import-setup">
-              <h3>Import</h3>
+              <h3>{t('Import')}</h3>
               {/* FIX513.2.1 <setup-import-chg-ref-col>: the name of the
                   gsheet column (FIX370.2.1.7 updated) that carries a
                   rename command for an existing item's key-property value. */}
               <label className="setup-inline-row">
-                <span>Import column for changing item ref</span>
+                <span>{t('Import column for changing item ref')}</span>
                 <input
                   type="text"
                   data-yagu-id="setup-import-chg-ref-col"
                   value={importChgRefCol}
                   onChange={(e) => setImportChgRefCol(e.target.value)}
-                  placeholder="e.g. # new"
+                  placeholder={t('e.g. # new')}
                 />
               </label>
             </section>
@@ -1740,11 +1705,9 @@ export default function SetupPanel({
           {/* Cancel is intentionally NOT disabled while saving, so a
               slow / hanging /api/setup never traps the user inside
               the modal with no way out. */}
-          <button type="button" onClick={onCancel}>
-            Cancel
-          </button>
+          <button type="button" onClick={onCancel}>{t('Cancel')}</button>
           <button type="button" className="primary" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('Saving…') : t('Save')}
           </button>
         </footer>
       </div>
@@ -1753,19 +1716,15 @@ export default function SetupPanel({
       {ratingDeletePopup && (
         <div className="setup-overlay" onMouseDown={() => setRatingDeletePopup(null)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p><strong>Rating deletion</strong></p>
+            <p><strong>{t('Rating deletion')}</strong></p>
             <p style={{ whiteSpace: 'pre-line' }}>
               {ratingDeletePopup.usage
-                .map((u) => `${u.name} assigned this rating to ${u.count} items.`)
+                .map((u) => t('{name} assigned this rating to {count} items.', { name: u.name, count: u.count }))
                 .join('\n')}
             </p>
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setRatingDeletePopup(null)}>
-                Cancel
-              </button>
-              <button type="button" className="primary" onClick={confirmRemoveRatingValue}>
-                Delete
-              </button>
+              <button type="button" onClick={() => setRatingDeletePopup(null)}>{t('Cancel')}</button>
+              <button type="button" className="primary" onClick={confirmRemoveRatingValue}>{t('Delete')}</button>
             </div>
           </div>
         </div>
@@ -1775,15 +1734,11 @@ export default function SetupPanel({
       {ruleDeleteConfirm && (
         <div className="setup-overlay" onMouseDown={() => setRuleDeleteConfirm(false)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p><strong>Rule deletion</strong></p>
-            <p>Confirm rule deletion</p>
+            <p><strong>{t('Rule deletion')}</strong></p>
+            <p>{t('Confirm rule deletion')}</p>
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setRuleDeleteConfirm(false)}>
-                Cancel
-              </button>
-              <button type="button" className="primary" onClick={confirmRemoveCaptionRules}>
-                Delete
-              </button>
+              <button type="button" onClick={() => setRuleDeleteConfirm(false)}>{t('Cancel')}</button>
+              <button type="button" className="primary" onClick={confirmRemoveCaptionRules}>{t('Delete')}</button>
             </div>
           </div>
         </div>
@@ -1792,18 +1747,16 @@ export default function SetupPanel({
       {sharedShown && (
         <div className="setup-overlay" onMouseDown={() => setSharedShown(null)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p><strong>Shared property: {sharedShown.name}</strong></p>
+            <p><strong>{t('Shared property: {name}', { name: sharedShown.name })}</strong></p>
             {(sharedShown.values || []).length === 0 ? (
-              <p>No values defined.</p>
+              <p>{t('No values defined.')}</p>
             ) : (
               <ul className="setup-shared-values">
                 {sharedShown.values.map((v) => <li key={v}>{v}</li>)}
               </ul>
             )}
             <div className="sc-shrink-actions">
-              <button type="button" className="primary" onClick={() => setSharedShown(null)}>
-                Close
-              </button>
+              <button type="button" className="primary" onClick={() => setSharedShown(null)}>{t('Close')}</button>
             </div>
           </div>
         </div>
@@ -1813,15 +1766,11 @@ export default function SetupPanel({
       {propertyDeleteConfirm && (
         <div className="setup-overlay" onMouseDown={() => setPropertyDeleteConfirm(false)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p><strong>Property deletion</strong></p>
-            <p>Confirm deletion.</p>
+            <p><strong>{t('Property deletion')}</strong></p>
+            <p>{t('Confirm deletion.')}</p>
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setPropertyDeleteConfirm(false)}>
-                Cancel
-              </button>
-              <button type="button" className="primary" onClick={confirmRemoveProperties}>
-                Delete
-              </button>
+              <button type="button" onClick={() => setPropertyDeleteConfirm(false)}>{t('Cancel')}</button>
+              <button type="button" className="primary" onClick={confirmRemoveProperties}>{t('Delete')}</button>
             </div>
           </div>
         </div>

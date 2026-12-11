@@ -1,4 +1,5 @@
 import { computePropertyValue } from './properties/formulas.js';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX518 <panel-item-details>: an item's property list, always read-only.
 // FIX515.3.2.2: Properties can only be changed via <cmd-import-properties-
@@ -16,8 +17,10 @@ export default function ItemDetailsPanel({
   deletedPropertyId,
   folderColumnName,
 }) {
+  // FIX509 i18n
+  const t = useT('515. Item panel');
   if (!folder) {
-    return <div className="sc-viewer-empty" data-yagu-id="panel-item-details">No item selected.</div>;
+    return <div className="sc-viewer-empty" data-yagu-id="panel-item-details">{t('No item selected.')}</div>;
   }
   // FIX518.4.4: hide the property used as the deleted-marker.
   // FIX518.4.2: order follows the sort order set in
@@ -82,7 +85,7 @@ export default function ItemDetailsPanel({
               ones. <derived-property-img> doesn't relate to a specific
               property, so it goes at the end. */}
           <tr>
-            <th>Img</th>
+            <th>{t('Img')}</th>
             <td>
               <input type="checkbox" checked={!!folder.has_image} readOnly tabIndex={-1} />
             </td>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { parseGsheetUrl, planFromUrl } from './gsheetImport.js';
 import GsheetFormatErrorPopup from './GsheetFormatErrorPopup.jsx';
+import { useT } from '../i18n/i18n.jsx';
 
 // FIX378 <panel-create-gsheet>: 4-step wizard that walks the user through
 // creating, naming, structuring and sharing a fresh Google sheet, then
@@ -17,6 +18,8 @@ import GsheetFormatErrorPopup from './GsheetFormatErrorPopup.jsx';
 // the finished sheet's url right before Finish, which is what FIX378.3.4's
 // checks run against.
 export default function CreateGsheetPanel({ project, onCancel, onFinished }) {
+  // FIX509 i18n
+  const t = useT('378. Properties gsheet creation panel');
   const [step, setStep] = useState(1);
   const [url, setUrl] = useState('');
   const [checking, setChecking] = useState(false);
@@ -41,7 +44,7 @@ export default function CreateGsheetPanel({ project, onCancel, onFinished }) {
   const handleFinish = async () => {
     const parsed = parseGsheetUrl(url.trim());
     if (!parsed) {
-      setUrlError('Enter a valid Google sheet url');
+      setUrlError(t('Enter a valid Google sheet url'));
       return;
     }
     setChecking(true);
@@ -83,56 +86,50 @@ export default function CreateGsheetPanel({ project, onCancel, onFinished }) {
         >
           {step === 1 && (
             <div className="gsheet-stage">
-              <h2>Create the project's Google sheet</h2>
-              <p>Step 1: Google sheet creation.</p>
-              <p>Click 'Create' to start the process.</p>
+              <h2>{t('Create the project\'s Google sheet')}</h2>
+              <p>{t('Step 1: Google sheet creation.')}</p>
+              <p>{t('Click \'Create\' to start the process.')}</p>
               <div className="gsheet-actions">
-                <button type="button" className="btn-cancel" onClick={onCancel}>Cancel</button>
-                <button type="button" className="btn-primary" data-yagu-id="btn-create" onClick={handleCreate}>
-                  Create
-                </button>
+                <button type="button" className="btn-cancel" onClick={onCancel}>{t('Cancel')}</button>
+                <button type="button" className="btn-primary" data-yagu-id="btn-create" onClick={handleCreate}>{t('Create')}</button>
               </div>
             </div>
           )}
           {step === 2 && (
             <div className="gsheet-stage">
-              <h2>Create the project's Google sheet</h2>
-              <p>A Google sheet was added as a new tab in your browser.</p>
-              <p>Step 2: Name the Google sheet.</p>
-              <p>At the top left, enter the name '{expectedTitle}', and click Next.</p>
+              <h2>{t('Create the project\'s Google sheet')}</h2>
+              <p>{t('A Google sheet was added as a new tab in your browser.')}</p>
+              <p>{t('Step 2: Name the Google sheet.')}</p>
+              <p>{t('At the top left, enter the name \'{expectedTitle}\', and click Next.', { expectedTitle })}</p>
               <div className="gsheet-actions">
-                <button type="button" className="btn-cancel" onClick={onCancel}>Cancel</button>
-                <button type="button" className="btn-primary" data-yagu-id="btn-next" onClick={() => setStep(3)}>
-                  Next
-                </button>
+                <button type="button" className="btn-cancel" onClick={onCancel}>{t('Cancel')}</button>
+                <button type="button" className="btn-primary" data-yagu-id="btn-next" onClick={() => setStep(3)}>{t('Next')}</button>
               </div>
             </div>
           )}
           {step === 3 && (
             <div className="gsheet-stage">
-              <h2>Create the project's Google sheet</h2>
-              <p>Step 3: Add '#' in A1 as the column to enter the reference (Ref) of each item.</p>
-              <p>This is a mandatory column.</p>
-              <p>Then the label of each item property can be added later as the next columns.</p>
-              <p>Click Next.</p>
+              <h2>{t('Create the project\'s Google sheet')}</h2>
+              <p>{t('Step 3: Add \'#\' in A1 as the column to enter the reference (Ref) of each item.')}</p>
+              <p>{t('This is a mandatory column.')}</p>
+              <p>{t('Then the label of each item property can be added later as the next columns.')}</p>
+              <p>{t('Click Next.')}</p>
               <div className="gsheet-actions">
-                <button type="button" className="btn-cancel" onClick={onCancel}>Cancel</button>
-                <button type="button" data-yagu-id="btn-prev" onClick={() => setStep(2)}>Previous</button>
-                <button type="button" className="btn-primary" data-yagu-id="btn-next" onClick={() => setStep(4)}>
-                  Next
-                </button>
+                <button type="button" className="btn-cancel" onClick={onCancel}>{t('Cancel')}</button>
+                <button type="button" data-yagu-id="btn-prev" onClick={() => setStep(2)}>{t('Previous')}</button>
+                <button type="button" className="btn-primary" data-yagu-id="btn-next" onClick={() => setStep(4)}>{t('Next')}</button>
               </div>
             </div>
           )}
           {step === 4 && (
             <div className="gsheet-stage">
-              <h2>Create the project's Google sheet</h2>
-              <p>Step 4: Share the Google sheet.</p>
-              <p>This will enable Showcase to read it.</p>
-              <p>1- Click the 'Share' button at the top right</p>
-              <p>2- In 'General access', select 'Anyone with the link' and keep 'Viewer'</p>
-              <p>3- Click 'Done'</p>
-              <p>4- Paste the sheet's url below, then click 'Finish'.</p>
+              <h2>{t('Create the project\'s Google sheet')}</h2>
+              <p>{t('Step 4: Share the Google sheet.')}</p>
+              <p>{t('This will enable Showcase to read it.')}</p>
+              <p>{t('1- Click the \'Share\' button at the top right')}</p>
+              <p>{t('2- In \'General access\', select \'Anyone with the link\' and keep \'Viewer\'')}</p>
+              <p>{t('3- Click \'Done\'')}</p>
+              <p>{t('4- Paste the sheet\'s url below, then click \'Finish\'.')}</p>
               <input
                 type="text"
                 data-yagu-id="input-create-gsheet-url"
@@ -143,12 +140,8 @@ export default function CreateGsheetPanel({ project, onCancel, onFinished }) {
               />
               {urlError && <div className="gsheet-err-fatal">{urlError}</div>}
               <div className="gsheet-actions">
-                <button type="button" className="btn-cancel" onClick={onCancel} disabled={checking}>
-                  Cancel
-                </button>
-                <button type="button" data-yagu-id="btn-prev" onClick={() => setStep(3)} disabled={checking}>
-                  Previous
-                </button>
+                <button type="button" className="btn-cancel" onClick={onCancel} disabled={checking}>{t('Cancel')}</button>
+                <button type="button" data-yagu-id="btn-prev" onClick={() => setStep(3)} disabled={checking}>{t('Previous')}</button>
                 <button
                   type="button"
                   className="btn-primary"
@@ -156,7 +149,7 @@ export default function CreateGsheetPanel({ project, onCancel, onFinished }) {
                   onClick={handleFinish}
                   disabled={checking || !parseGsheetUrl(url.trim())}
                 >
-                  {checking ? '…' : 'Finish'}
+                  {checking ? '…' : t('Finish')}
                 </button>
               </div>
             </div>

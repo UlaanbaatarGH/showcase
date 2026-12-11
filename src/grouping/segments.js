@@ -10,6 +10,8 @@
 import { parseValueSet } from '../properties/formulas.js';
 
 // A parsed segment. `type` is 'exact' | 'integer' | 'text'.
+import { tr } from '../i18n/i18n.jsx';
+
 export function parseSegment(segment) {
   if (segment == null || segment === '' || !segment.trim()) {
     return { type: 'exact' };
@@ -202,7 +204,7 @@ export function bucketsWithValues(folderValues, parsed, acceptsSet) {
     return a.label.localeCompare(b.label, undefined, { sensitivity: 'base' });
   });
   if (noValueCount > 0) {
-    list.push({ key: NO_VALUE_KEY, label: 'No value', count: noValueCount });
+    list.push({ key: NO_VALUE_KEY, label: tr('374. Item grouping panel', 'No value'), count: noValueCount });
   }
   return list;
 }

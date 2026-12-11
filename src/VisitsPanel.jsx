@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listVisits, listIpStats, setIpName } from './data/backend.js';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX412.2.1.1.1 + FIX413.2.1.6.1: shared date/time formatter for
 // the visits log and IP-stats When column. One line, no seconds,
@@ -21,6 +22,8 @@ function formatDateTime(ts) {
 // in FIX412.2.1.2 lives here and is shared across tabs so editing a
 // name on the IP tab reflects on the History tab without a refetch.
 export default function VisitsPanel({ onClose }) {
+  // FIX509 i18n
+  const t = useT('411. Visits panel');
   const [tab, setTab] = useState('history');
   const [ipStats, setIpStats] = useState(null);
   const [ipError, setIpError] = useState(null);
@@ -67,10 +70,8 @@ export default function VisitsPanel({ onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="visits-header">
-          <h2>Visits</h2>
-          <button type="button" className="btn-link" onClick={onClose}>
-            Close
-          </button>
+          <h2>{t('Visits')}</h2>
+          <button type="button" className="btn-link" onClick={onClose}>{t('Close')}</button>
         </header>
         {/* FIX411.2: tab strip. */}
         <div className="visits-tabs" role="tablist">
@@ -80,18 +81,14 @@ export default function VisitsPanel({ onClose }) {
             aria-selected={tab === 'history'}
             className={tab === 'history' ? 'active' : ''}
             onClick={() => setTab('history')}
-          >
-            History
-          </button>
+          >{t('History')}</button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'ip'}
             className={tab === 'ip' ? 'active' : ''}
             onClick={() => setTab('ip')}
-          >
-            IP Address &amp; stats
-          </button>
+          >{t('IP Address & stats')}</button>
         </div>
         <div className="visits-body">
           {tab === 'history' ? (
@@ -115,6 +112,8 @@ export default function VisitsPanel({ onClose }) {
 // FIX412.2.2: Export button writes the rendered table to CSV.
 // FIX412.2.3: Refresh icon button reloads /api/admin/visits.
 function VisitsHistoryTab({ ipNames }) {
+  // FIX509 i18n
+  const t = useT('412. Visits panel/History tab');
   const [visits, setVisits] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -139,11 +138,11 @@ function VisitsHistoryTab({ ipNames }) {
   // the older single tag, kept for legacy rows.
   const pageLabel = (v) => {
     const p = v.page;
-    if (p === 'home') return 'Home';
-    if (p === 'project') return v.project_name || 'Project';
-    if (p === 'login_ok') return 'Login OK';
-    if (p === 'login_failed') return 'Login FAILED';
-    if (p === 'login') return 'Login';
+    if (p === 'home') return t('Home');
+    if (p === 'project') return v.project_name || t('Project');
+    if (p === 'login_ok') return t('Login OK');
+    if (p === 'login_failed') return t('Login FAILED');
+    if (p === 'login') return t('Login');
     return p || '';
   };
   // FIX412.5.1.1: for sign-in attempts, surface the typed login name
@@ -193,17 +192,15 @@ function VisitsHistoryTab({ ipNames }) {
         type="button"
         onClick={exportCsv}
         disabled={!visits || visits.length === 0}
-      >
-        Export
-      </button>
+      >{t('Export')}</button>
       {/* FIX412.2.3: refresh icon. */}
       <button
         type="button"
         className="visits-refresh"
         onClick={reload}
         disabled={loading}
-        aria-label="Refresh"
-        title="Refresh"
+        aria-label={t('Refresh')}
+        title={t('Refresh')}
       >
         ↻
       </button>
@@ -222,7 +219,7 @@ function VisitsHistoryTab({ ipNames }) {
     return (
       <>
         {toolbar}
-        <div className="visits-loading">Loading…</div>
+        <div className="visits-loading">{t('Loading…')}</div>
       </>
     );
   }
@@ -230,46 +227,46 @@ function VisitsHistoryTab({ ipNames }) {
     return (
       <>
         {toolbar}
-        <div className="visits-empty">No visit recorded yet.</div>
+        <div className="visits-empty">{t('No visit recorded yet.')}</div>
       </>
     );
   }
   return (
     <>
-    {toolbar}
-    <table className="visits-table" data-yagu-id="panel-visits-history">
-      <thead>
-        <tr>
-          <th>User</th>
-          <th>IP</th>
-          <th>Page</th>
-          <th>Date / time</th>
-        </tr>
-      </thead>
-      <tbody>
-        {visits.map((v, i) => {
-          // FIX412.5.1.1: login rows show the typed sign-in name
-          // (known user or not). Other rows show the canonical
-          // login_name from the app_user join, or '—' for anonymous.
-          let userCell;
-          if (isLoginRow(v.page)) {
-            userCell = v.typed_login || v.login_name
-              || <span className="visits-anon">?</span>;
-          } else {
-            userCell = v.login_name || <span className="visits-anon">—</span>;
-          }
-          return (
-            <tr key={i}>
-              <td>{userCell}</td>
-              <td>{ipLabel(v.ip)}</td>
-              <td>{pageLabel(v)}</td>
-              {/* FIX412.2.1.1.1: dd/mm/yyyy hh:mm on one line. */}
-              <td className="visits-when">{fmt(v.ts)}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+      {toolbar}
+      <table className="visits-table" data-yagu-id="panel-visits-history">
+        <thead>
+          <tr>
+            <th>{t('User')}</th>
+            <th>{t('IP')}</th>
+            <th>{t('Page')}</th>
+            <th>{t('Date / time')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {visits.map((v, i) => {
+            // FIX412.5.1.1: login rows show the typed sign-in name
+            // (known user or not). Other rows show the canonical
+            // login_name from the app_user join, or '—' for anonymous.
+            let userCell;
+            if (isLoginRow(v.page)) {
+              userCell = v.typed_login || v.login_name
+                || <span className="visits-anon">?</span>;
+            } else {
+              userCell = v.login_name || <span className="visits-anon">—</span>;
+            }
+            return (
+              <tr key={i}>
+                <td>{userCell}</td>
+                <td>{ipLabel(v.ip)}</td>
+                <td>{pageLabel(v)}</td>
+                {/* FIX412.2.1.1.1: dd/mm/yyyy hh:mm on one line. */}
+                <td className="visits-when">{fmt(v.ts)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </>
   );
 }
@@ -281,6 +278,8 @@ function VisitsHistoryTab({ ipNames }) {
 // FIX413.2.1.10: one row is always selected (1st by default).
 // FIX413.2.2: 'Query IP' button looks up the selected IP via ipapi.co.
 function IpStatsTab({ ipStats, error, onSetName }) {
+  // FIX509 i18n
+  const t = useT('413. Visits panel/IP address stats tab');
   const [drafts, setDrafts] = useState({});
   const [selectedIp, setSelectedIp] = useState(null);
   const [queryResult, setQueryResult] = useState(null);
@@ -301,7 +300,7 @@ function IpStatsTab({ ipStats, error, onSetName }) {
   }, [ipStats]);
 
   if (error) return <div className="visits-err">{error}</div>;
-  if (ipStats === null) return <div className="visits-loading">Loading…</div>;
+  if (ipStats === null) return <div className="visits-loading">{t('Loading…')}</div>;
 
   const projectName = ipStats.projects?.[0]?.name || 'Project';
   const valueFor = (row) =>
@@ -330,7 +329,7 @@ function IpStatsTab({ ipStats, error, onSetName }) {
       const r = await fetch(`https://ipapi.co/${encodeURIComponent(selectedIp)}/json/`);
       const data = await r.json();
       if (!r.ok || data.error) {
-        throw new Error(data.reason || `HTTP ${r.status}`);
+        throw new Error(data.reason || t('HTTP {status}', { status: r.status }));
       }
       setQueryResult(data);
     } catch (e) {
@@ -341,7 +340,7 @@ function IpStatsTab({ ipStats, error, onSetName }) {
   };
 
   if (!ipStats.rows || ipStats.rows.length === 0) {
-    return <div className="visits-empty">No IP recorded yet.</div>;
+    return <div className="visits-empty">{t('No IP recorded yet.')}</div>;
   }
   return (
     <div data-yagu-id="panel-ip-address-and-stats">
@@ -352,23 +351,23 @@ function IpStatsTab({ ipStats, error, onSetName }) {
           onClick={onQueryIp}
           disabled={!selectedIp || querying}
         >
-          {querying ? 'Querying…' : 'Query IP'}
+          {querying ? t('Querying…') : t('Query IP')}
         </button>
       </div>
       {queryError && <div className="visits-err">{queryError}</div>}
       <table className="visits-table" data-yagu-id="list-ip-addr">
         <thead>
           <tr>
-            <th>IP Addr</th>
-            <th>IP Name</th>
+            <th>{t('IP Addr')}</th>
+            <th>{t('IP Name')}</th>
             {/* FIX413.2 column order: Login before Home before
                 {project-name1}, with When last. */}
-            <th>Login</th>
-            <th>Home</th>
+            <th>{t('Login')}</th>
+            <th>{t('Home')}</th>
             <th>{projectName}</th>
             {/* FIX413.2.1.6 <ip-action-when>: timestamp of the IP's
                 last action, sorted descending (FIX413.5.1). */}
-            <th>When</th>
+            <th>{t('When')}</th>
           </tr>
         </thead>
         <tbody>
@@ -390,7 +389,7 @@ function IpStatsTab({ ipStats, error, onSetName }) {
                   }
                   onBlur={() => onBlur(r)}
                   onClick={(e) => e.stopPropagation()}
-                  placeholder="(unnamed)"
+                  placeholder={t('(unnamed)')}
                 />
               </td>
               <td className="visits-num">{r.login_count ?? 0}</td>
@@ -414,6 +413,8 @@ function IpStatsTab({ ipStats, error, onSetName }) {
 // FIX413.2.2.2: layered popup over the IP & stats panel, showing the
 // canonical subset of ipapi.co's response.
 function IpQueryDialog({ data, onClose }) {
+  // FIX509 i18n
+  const t = useT('413. Visits panel/IP address stats tab');
   const fields = [
     ['ip', 'IP'],
     ['city', 'City'],
@@ -434,16 +435,14 @@ function IpQueryDialog({ data, onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="visits-header">
-          <h2>IP info</h2>
-          <button type="button" className="btn-link" onClick={onClose}>
-            Close
-          </button>
+          <h2>{t('IP info')}</h2>
+          <button type="button" className="btn-link" onClick={onClose}>{t('Close')}</button>
         </header>
         <table className="visits-table">
           <tbody>
             {fields.map(([k, label]) => (
               <tr key={k}>
-                <th>{label}</th>
+                <th>{t(label)}</th>
                 <td>{data[k] != null ? String(data[k]) : ''}</td>
               </tr>
             ))}

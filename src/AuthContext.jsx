@@ -8,6 +8,8 @@ import {
   getAppStatus,
 } from './data/backend.js';
 
+import { tr } from './i18n/i18n.jsx';
+
 // FIX412.5.1 + FIX412.5.1.1 + FIX412.5.1.2: log a sign-in attempt.
 //   page: 'login_ok' or 'login_failed' depending on outcome
 //   login_name: whatever the user typed (so the User column can
@@ -41,8 +43,8 @@ async function trackLogin({ ok, loginName, token }) {
 // FIX405.4.1.2: shown verbatim whenever <process-sign-in> finds
 // <user-is-locked-out> already true — replaces FIX315.3's silent
 // same-as-wrong-password denial, now FIX315.3(removed).
-const ACCOUNT_LOCKED_MESSAGE =
-  'Your account has been locked. Please contact your administrator for an access code.';
+// FIX509 i18n: function so the text resolves in the UI language at use time.
+const ACCOUNT_LOCKED_MESSAGE = () => tr('405. Sign-in panel', 'Your account has been locked. Please contact your administrator for an access code.');
 
 // 19-july-2026: Commented out on Hervé's request
 // FIX315.2 / FIX315.2.1: idle-timeout configuration + a persisted
@@ -170,7 +172,7 @@ export function AuthProvider({ children }) {
     const status = await getSignInLockStatus(loginName).catch(() => null);
     if (status?.locked_out) {
       trackLogin({ ok: false, loginName });
-      throw new Error(ACCOUNT_LOCKED_MESSAGE);
+      throw new Error(ACCOUNT_LOCKED_MESSAGE());
     }
     const { data, error } = await supabase.auth.signInWithPassword({
       email: loginNameToEmail(loginName),
@@ -183,14 +185,16 @@ export function AuthProvider({ children }) {
       const result = await trackLogin({ ok: false, loginName });
       const lockout = result?.lockout;
       if (lockout?.locked_out) {
-        throw new Error(ACCOUNT_LOCKED_MESSAGE);
+        throw new Error(ACCOUNT_LOCKED_MESSAGE());
       }
       // FIX405.4.1.1: "Invalid credentials." + remaining-attempts count.
       const remaining = lockout?.attempts_remaining;
       throw new Error(
         Number.isFinite(remaining)
-          ? `Invalid credentials. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining before your account is locked out.`
-          : 'Invalid credentials.',
+          ? (remaining === 1
+            ? tr('405. Sign-in panel', 'Invalid credentials. 1 attempt remaining before your account is locked out.')
+            : tr('405. Sign-in panel', 'Invalid credentials. {remaining} attempts remaining before your account is locked out.', { remaining }))
+          : tr('405. Sign-in panel', 'Invalid credentials.'),
       );
     }
     // FIX412.5.1.2: success → 'Login OK' page; pass the freshly-issued

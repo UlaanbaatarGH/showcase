@@ -11,6 +11,7 @@ import { isAcceptedImage } from '../images/importImages.js';
 import { IconCamera } from '../Icons.jsx';
 import { computeImageCaption } from '../properties/imgCaption.js';
 import CaptionMarkup from './CaptionMarkup.jsx';
+import { useT } from '../i18n/i18n.jsx';
 
 // FIX620 <process-automatic-img-insertion>: local-app only. The folder is
 // entered by the user at activation time (FIX620.3.2), not fixed config.
@@ -105,6 +106,8 @@ export default function ShowcaseImgListEditor({
   captionShapeProperty,
   propertiesByLabel,
 }) {
+  // FIX509 i18n
+  const t = useT('521. Image list editor panel');
   const currentImage = images[selectedIdx] ?? null;
 
   // Bug fix (user-reported): same manual-caption-first fallback to the
@@ -536,13 +539,13 @@ export default function ShowcaseImgListEditor({
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('Could not load image'));
+      img.onerror = () => reject(new Error(t('Could not load image')));
       img.src = url;
     });
   const canvasToBase64 = (canvas) =>
     new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
-        if (!blob) { reject(new Error('Could not encode image')); return; }
+        if (!blob) { reject(new Error(t('Could not encode image'))); return; }
         const fr = new FileReader();
         fr.onload = () => resolve(String(fr.result).split(',')[1]);
         fr.onerror = () => reject(fr.error);
@@ -1018,7 +1021,7 @@ export default function ShowcaseImgListEditor({
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
         canvas.toBlob(
           (blob) => {
-            if (!blob) { reject(new Error('Could not encode image')); return; }
+            if (!blob) { reject(new Error(t('Could not encode image'))); return; }
             const fr = new FileReader();
             // Return the new pixel dims too, so the caller can store the
             // image's recomputed ZF (FIX521.5.8.1 <img-zoom-factor>). Also
@@ -1032,7 +1035,7 @@ export default function ShowcaseImgListEditor({
           0.9,
         );
       };
-      img.onerror = () => reject(new Error('Could not load image for shrinking'));
+      img.onerror = () => reject(new Error(t('Could not load image for shrinking')));
       img.src = url;
     });
 
@@ -1233,7 +1236,7 @@ export default function ShowcaseImgListEditor({
           headers: { 'Content-Type': file.type || 'application/octet-stream' },
           body: file,
         });
-        if (!putRes.ok) throw new Error(`upload failed: ${putRes.status}`);
+        if (!putRes.ok) throw new Error(t('upload failed: {status}', { status: putRes.status }));
         await confirmImage({
           project_id: projectId,
           item_name: itemName,
@@ -1277,7 +1280,7 @@ export default function ShowcaseImgListEditor({
       setError(ex.message || String(ex));
     }
     setDropUploadProgress(null);
-    if (failed.length > 0) setError(`Some images failed to upload: ${failed.join('; ')}`);
+    if (failed.length > 0) setError(t('Some images failed to upload: {failed}', { failed: failed.join('; ') }));
   };
   const handleFilesDropped = (e) => {
     e.preventDefault();
@@ -1358,7 +1361,7 @@ export default function ShowcaseImgListEditor({
           headers: { 'Content-Type': it.blob.type || 'application/octet-stream' },
           body: it.blob,
         });
-        if (!putRes.ok) throw new Error(`upload failed: ${putRes.status}`);
+        if (!putRes.ok) throw new Error(t('upload failed: {status}', { status: putRes.status }));
         const zf = await new Promise((resolve) => {
           const url = URL.createObjectURL(it.blob);
           const probe = new Image();
@@ -1431,7 +1434,7 @@ export default function ShowcaseImgListEditor({
   const handleStartListening = async () => {
     const folder = (autoInsertPopup?.folder || '').trim();
     if (!folder) {
-      setAutoInsertPopup((p) => ({ ...p, error: 'Enter a folder path' }));
+      setAutoInsertPopup((p) => ({ ...p, error: t('Enter a folder path') }));
       return;
     }
     setAutoInsertPopup((p) => ({ ...p, checking: true, error: null }));
@@ -1439,7 +1442,7 @@ export default function ShowcaseImgListEditor({
       const res = await fetch(`${AGENT_URL}/agent/dir/list?path=${encodeURIComponent(folder)}`);
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setAutoInsertPopup((p) => ({ ...p, checking: false, error: body.error || 'Folder not found or not accessible' }));
+        setAutoInsertPopup((p) => ({ ...p, checking: false, error: body.error || t('Folder not found or not accessible') }));
         return;
       }
       localStorage.setItem(AUTO_INSERT_LAST_FOLDER_KEY, folder);
@@ -1448,7 +1451,7 @@ export default function ShowcaseImgListEditor({
       setAutoInsertPopup(null);
       setAutoInsertActive(true);
     } catch {
-      setAutoInsertPopup((p) => ({ ...p, checking: false, error: 'Folder not found or not accessible' }));
+      setAutoInsertPopup((p) => ({ ...p, checking: false, error: t('Folder not found or not accessible') }));
     }
   };
   // FIX620.4: sync process — poll the folder while active, stage each newly
@@ -1514,7 +1517,7 @@ export default function ShowcaseImgListEditor({
             data-yagu-id="button-arrow-up"
             onClick={() => moveSelected(-1)}
             disabled={interactionLocked || !selBlock || selBlock.lo <= 0}
-            title="Move selected image(s) up"
+            title={t('Move selected image(s) up')}
           >
             ↑
           </button>
@@ -1523,7 +1526,7 @@ export default function ShowcaseImgListEditor({
             data-yagu-id="button-arrow-down"
             onClick={() => moveSelected(1)}
             disabled={interactionLocked || !selBlock || selBlock.hi >= images.length - 1}
-            title="Move selected image(s) down"
+            title={t('Move selected image(s) down')}
           >
             ↓
           </button>
@@ -1539,8 +1542,8 @@ export default function ShowcaseImgListEditor({
               data-yagu-id="button-auto-insert-img"
               onClick={handleToggleAutoInsert}
               disabled={interactionLocked && !autoInsertActive}
-              title="Capture live images"
-              aria-label="Capture live images"
+              title={t('Capture live images')}
+              aria-label={t('Capture live images')}
               className={autoInsertActive ? 'active sc-flash-red' : ''}
             >
               <IconCamera size={18} />
@@ -1568,10 +1571,8 @@ export default function ShowcaseImgListEditor({
               onClick={() => setCommandsMenuOpen((v) => !v)}
               aria-haspopup="menu"
               aria-expanded={commandsMenuOpen}
-              title="Commands"
-            >
-              Commands ▾
-            </button>
+              title={t('Commands')}
+            >{t('Commands ▾')}</button>
             {commandsMenuOpen && (
               <ul className="sc-menu-items" role="menu">
                 {/* FIX610.3.1 <command-local-add-img>: local-app only. */}
@@ -1583,9 +1584,7 @@ export default function ShowcaseImgListEditor({
                       data-yagu-id="command-local-add-img"
                       onClick={() => { setCommandsMenuOpen(false); handleAddClick(); }}
                       disabled={interactionLocked}
-                    >
-                      Add
-                    </button>
+                    >{t('Add')}</button>
                   </li>
                 )}
                 {/* FIX521.2.1.4 <cmd-delete-img> [ex-button-remove-image]:
@@ -1598,9 +1597,7 @@ export default function ShowcaseImgListEditor({
                     data-yagu-id="cmd-delete-img"
                     onClick={() => { setCommandsMenuOpen(false); handleRemoveClick(); }}
                     disabled={interactionLocked || selIdxs.size === 0}
-                  >
-                    Delete
-                  </button>
+                  >{t('Delete')}</button>
                 </li>
                 {/* FIX521.2.1.7 / FIX670.10.7 <cmd-undelete-img>
                     [ex-cmd-local-unremove-img, ex-<button-local-unremove-img>]:
@@ -1619,9 +1616,7 @@ export default function ShowcaseImgListEditor({
                         || selIdxs.size !== 1
                         || !images[[...selIdxs][0]]?.deleted
                       }
-                    >
-                      Undelete
-                    </button>
+                    >{t('Undelete')}</button>
                   </li>
                 )}
                 {/* FIX610.3.7 <cmd-local-reset-img-and-attr-chg>: local-app
@@ -1643,9 +1638,7 @@ export default function ShowcaseImgListEditor({
                           return !im || isLocalRow(im) || !im.chged;
                         })()
                       }
-                    >
-                      Reset changes
-                    </button>
+                    >{t('Reset changes')}</button>
                   </li>
                 )}
                 {/* FIX521.2.1.5 <button-shrink-image-list>: enabled when 1+
@@ -1657,9 +1650,7 @@ export default function ShowcaseImgListEditor({
                     data-yagu-id="button-shrink-image-list"
                     onClick={() => { setCommandsMenuOpen(false); setShrinkRatio(''); setShrinkStage('input'); }}
                     disabled={interactionLocked || selIdxs.size === 0}
-                  >
-                    Shrink
-                  </button>
+                  >{t('Shrink')}</button>
                 </li>
                 {/* FIX521.2.1.6 <cmd-show-file-details>
                     [ex-<button-file-details>]: toggle, off by default. */}
@@ -1671,8 +1662,7 @@ export default function ShowcaseImgListEditor({
                     aria-pressed={fileDetailsOpen}
                     onClick={() => { setCommandsMenuOpen(false); setFileDetailsOpen((v) => !v); }}
                   >
-                    {fileDetailsOpen ? '✓ ' : ''}Show file details
-                  </button>
+                    {fileDetailsOpen ? '✓ ' : ''}{t('Show file details')}</button>
                 </li>
                 {/* FIX521.2.1.8 <cmd-copy-img> / FIX521.3.6: copies the
                     selected image elements (image + attached information)
@@ -1684,9 +1674,7 @@ export default function ShowcaseImgListEditor({
                     data-yagu-id="cmd-copy-img"
                     onClick={() => { setCommandsMenuOpen(false); copySelectedImages(); }}
                     disabled={interactionLocked || copyingImages || selIdxs.size === 0}
-                  >
-                    Copy
-                  </button>
+                  >{t('Copy')}</button>
                 </li>
                 {/* FIX521.2.1.14 <cmd-paste-img> / FIX521.3.7: pastes the
                     image elements stored in the clipboard as new image
@@ -1699,9 +1687,7 @@ export default function ShowcaseImgListEditor({
                     data-yagu-id="cmd-paste-img"
                     onClick={() => { setCommandsMenuOpen(false); pasteImages(); }}
                     disabled={interactionLocked || pastingImages || !clipboardItems}
-                  >
-                    Paste
-                  </button>
+                  >{t('Paste')}</button>
                 </li>
                 {/* FIX610.3.5(removed): the per-item Publish command is gone
                     — replaced project-wide by FIX652 'Publish all' and
@@ -1724,10 +1710,10 @@ export default function ShowcaseImgListEditor({
           <thead>
             <tr>
               {/* FIX610.2.2[ex-610.3.11]: rank column, local-app only, first column. */}
-              {isLocalApp && <th title="Rank, as it is on the website">#</th>}
+              {isLocalApp && <th title={t('Rank, as it is on the website')}>#</th>}
               {/* FIX521.2.1.9.2 / .9.3: leftmost select column with a select-all
                   checkbox in the header. */}
-              <th style={{ textAlign: 'center' }} title="Select all rows">
+              <th style={{ textAlign: 'center' }} title={t('Select all rows')}>
                 <input
                   type="checkbox"
                   data-yagu-id="select-all-rows"
@@ -1745,13 +1731,13 @@ export default function ShowcaseImgListEditor({
                   per row, shown only via <cmd-show-file-details>. */}
               {/* FIX654.2 <cmd-hide-sections>: hide these two columns
                   entirely when the Setup menu option is on. */}
-              {!hideSections && <th>Section</th>}
-              {!hideSections && <th>Caption</th>}
+              {!hideSections && <th>{t('Section')}</th>}
+              {!hideSections && <th>{t('Caption')}</th>}
               {/* FIX521.2.1.1.5 / <item-main-img>: per-row Main flag.
                   At most one is set per item (FIX521.5.6). */}
-              <th title="Main image of the item">Main</th>
+              <th title={t('Main image of the item')}>{t('Main')}</th>
               {/* FIX610.2.1[ex-610.3.10]: Status column, local-app only. */}
-              {isLocalApp && <th>Status</th>}
+              {isLocalApp && <th>{t('Status')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -1802,7 +1788,7 @@ export default function ShowcaseImgListEditor({
                           else toggleRowSelect(idx);
                         }}
                         disabled={interactionLocked}
-                        title={isSelected ? 'Selected — click to deselect (Shift-click for a range)' : 'Select this row (Shift-click for a range)'}
+                        title={isSelected ? t('Selected — click to deselect (Shift-click for a range)') : t('Select this row (Shift-click for a range)')}
                       >
                         {isSelected ? '✓' : ''}
                       </button>
@@ -1843,7 +1829,7 @@ export default function ShowcaseImgListEditor({
                         checked={!!im.is_main}
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => setMain(im.id, e.target.checked)}
-                        title="Use as the item's main image"
+                        title={t('Use as the item\'s main image')}
                       />
                     </td>
                     {/* FIX610.2.1[ex-610.3.10]: Status column. FIX670.10:
@@ -1905,7 +1891,7 @@ export default function ShowcaseImgListEditor({
             }); })()}
             {images.length === 0 && (
               <tr>
-                <td colSpan={(isLocalApp ? 6 : 4) - (hideSections ? 2 : 0)} className="empty">No images in this item.</td>
+                <td colSpan={(isLocalApp ? 6 : 4) - (hideSections ? 2 : 0)} className="empty">{t('No images in this item.')}</td>
               </tr>
             )}
           </tbody>
@@ -1922,9 +1908,7 @@ export default function ShowcaseImgListEditor({
           onDragOver={(e) => { e.preventDefault(); setDropAreaActive(true); }}
           onDragLeave={() => setDropAreaActive(false)}
           onDrop={handleFilesDropped}
-        >
-          Drop images here to add
-        </div>
+        >{t('Drop images here to add')}</div>
       </div>
 
       {/* FIX521.2.1.20.3: progress popup while the website uploads dropped
@@ -1933,7 +1917,7 @@ export default function ShowcaseImgListEditor({
       {dropUploadProgress && (
         <div className="setup-overlay">
           <div className="sc-shrink-box">
-            <p>Uploading image{dropUploadProgress.total > 1 ? 's' : ''}… ({dropUploadProgress.done}/{dropUploadProgress.total})</p>
+            <p>{t('Uploading images… ({done}/{total})', { done: dropUploadProgress.done, total: dropUploadProgress.total })}</p>
           </div>
         </div>
       )}
@@ -1943,7 +1927,7 @@ export default function ShowcaseImgListEditor({
       <div
         className="sc-img-list-splitter"
         onMouseDown={onSplitterDown}
-        title="Drag to resize"
+        title={t('Drag to resize')}
       />
 
       <div className="sc-img-list-editor-pane">
@@ -1957,7 +1941,7 @@ export default function ShowcaseImgListEditor({
                 disabled={!currentImage || currentImage.isPlaceholder}
                 onClick={() => setCropMode((v) => !v)}
               >
-                {cropMode ? 'Cropping…' : 'Crop'}
+                {cropMode ? t('Cropping…') : t('Crop')}
               </button>
               <input
                 type="range"
@@ -1972,7 +1956,7 @@ export default function ShowcaseImgListEditor({
                 // FIX524.2.1.3.2: enabled only when crop mode is off.
                 disabled={!currentImage || currentImage.isPlaceholder || cropMode}
                 data-yagu-id="slider-rotate"
-                title="Fine rotation (-45° to +45°)"
+                title={t('Fine rotation (-45° to +45°)')}
                 onChange={(e) => setRotationSlider(Number(e.target.value))}
               />
               <button
@@ -1980,7 +1964,7 @@ export default function ShowcaseImgListEditor({
                 data-yagu-id="button-rotate270"
                 disabled={!currentImage || currentImage.isPlaceholder}
                 onClick={() => rotateBy(-90)}
-                title="Rotate −90°"
+                title={t('Rotate −90°')}
               >
                 ⟲
               </button>
@@ -1989,7 +1973,7 @@ export default function ShowcaseImgListEditor({
                 data-yagu-id="button-rotate90"
                 disabled={!currentImage || currentImage.isPlaceholder}
                 onClick={() => rotateBy(90)}
-                title="Rotate +90°"
+                title={t('Rotate +90°')}
               >
                 ⟳
               </button>
@@ -2001,10 +1985,8 @@ export default function ShowcaseImgListEditor({
                 // keeps its own draft-based enabling condition.
                 disabled={!currentImage || (isLocalApp ? !(currentImage.rotation || currentImage.crop) : !draftForCurrent)}
                 onClick={resetImage}
-                title="Reset rotation & crop"
-              >
-                Reset
-              </button>
+                title={t('Reset rotation & crop')}
+              >{t('Reset')}</button>
               {isLocalApp && (
                 <button
                   type="button"
@@ -2013,9 +1995,9 @@ export default function ShowcaseImgListEditor({
                   // rotation/crop metadata.
                   disabled={!currentImage || savingImage || !(currentImage.rotation || currentImage.crop)}
                   onClick={flattenImage}
-                  title="Bake rotation/crop into the image permanently"
+                  title={t('Bake rotation/crop into the image permanently')}
                 >
-                  {savingImage ? 'Flattening…' : 'Flatten'}
+                  {savingImage ? t('Flattening…') : t('Flatten')}
                 </button>
               )}
             </div>
@@ -2023,9 +2005,7 @@ export default function ShowcaseImgListEditor({
               {/* FIX680.1.1.2: a public image referenced by list.txt but
                   never staged locally — no bytes to show while offline. */}
               {currentImage.isPlaceholder ? (
-                <div className="sc-public-placeholder" data-yagu-id="public-image-placeholder">
-                  Public image {currentImage.filename}
-                </div>
+                <div className="sc-public-placeholder" data-yagu-id="public-image-placeholder">{t('Public image {filename}', { filename: currentImage.filename })}</div>
               ) : (
                 <ShowcaseImageCanvas
                   url={currentImage.url}
@@ -2064,9 +2044,7 @@ export default function ShowcaseImgListEditor({
                   type="button"
                   onClick={cancelImageEdit}
                   disabled={savingImage || !draftForCurrent}
-                >
-                  Cancel
-                </button>
+                >{t('Cancel')}</button>
                 <button
                   type="button"
                   // Bug fix: forgetting to click Save (the edit sits as an
@@ -2078,15 +2056,15 @@ export default function ShowcaseImgListEditor({
                   className={`primary${draftForCurrent && !savingImage ? ' sc-save-pending' : ''}`}
                   onClick={saveImageEdit}
                   disabled={savingImage || !draftForCurrent}
-                  title={draftForCurrent ? 'Save changes' : 'No changes to save'}
+                  title={draftForCurrent ? t('Save changes') : t('No changes to save')}
                 >
-                  {savingImage ? 'Saving…' : 'Save'}
+                  {savingImage ? t('Saving…') : t('Save')}
                 </button>
               </footer>
             )}
           </>
         ) : (
-          <div className="sc-viewer-empty">No image selected.</div>
+          <div className="sc-viewer-empty">{t('No image selected.')}</div>
         )}
         {error && <div className="sc-viewer-err">{error}</div>}
       </div>
@@ -2095,10 +2073,10 @@ export default function ShowcaseImgListEditor({
       {removeConfirm && (
         <div className="setup-overlay" onMouseDown={() => setRemoveConfirm(false)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p>Delete {selIdxs.size} images</p>
+            <p>{t('Delete {size} images', { size: selIdxs.size })}</p>
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setRemoveConfirm(false)}>Cancel</button>
-              <button type="button" className="primary" onClick={confirmRemove}>Confirm</button>
+              <button type="button" onClick={() => setRemoveConfirm(false)}>{t('Cancel')}</button>
+              <button type="button" className="primary" onClick={confirmRemove}>{t('Confirm')}</button>
             </div>
           </div>
         </div>
@@ -2109,9 +2087,7 @@ export default function ShowcaseImgListEditor({
         <div className="setup-overlay" onMouseDown={() => setShrinkStage(null)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
             {/* FIX521.3.5.1: input field 'Image max zoom factor'. */}
-            <label className="sc-shrink-row">
-              Image max zoom factor
-              <input
+            <label className="sc-shrink-row">{t('Image max zoom factor')}<input
                 type="text"
                 autoFocus
                 data-yagu-id="input-requested-zf" /* FIX521.3.5.1.0 */
@@ -2129,16 +2105,14 @@ export default function ShowcaseImgListEditor({
             <div className="sc-shrink-hint">value must be &gt;=1</div>
             <div className="sc-shrink-actions">
               {/* FIX521.3.5.3 */}
-              <button type="button" onClick={() => setShrinkStage(null)}>Cancel</button>
+              <button type="button" onClick={() => setShrinkStage(null)}>{t('Cancel')}</button>
               {/* FIX521.3.5.4 → FIX521.3.5.4.1 confirmation popup */}
               <button
                 type="button"
                 className="primary"
                 disabled={!shrinkValid}
                 onClick={() => setShrinkStage('confirm')}
-              >
-                Ok
-              </button>
+              >{t('Ok')}</button>
             </div>
           </div>
         </div>
@@ -2148,11 +2122,11 @@ export default function ShowcaseImgListEditor({
       {shrinkStage === 'confirm' && (
         <div className="setup-overlay" onMouseDown={() => setShrinkStage(null)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p>BEWARE. Shrinking the {selIdxs.size} images cannot be undone.</p>
+            <p>{t('BEWARE. Shrinking the {size} images cannot be undone.', { size: selIdxs.size })}</p>
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setShrinkStage(null)}>Cancel</button>
+              <button type="button" onClick={() => setShrinkStage(null)}>{t('Cancel')}</button>
               {/* FIX521.3.5.4.2: on 'Confirm' do <action-shrink-images> */}
-              <button type="button" className="primary" onClick={runShrink}>Confirm</button>
+              <button type="button" className="primary" onClick={runShrink}>{t('Confirm')}</button>
             </div>
           </div>
         </div>
@@ -2161,7 +2135,7 @@ export default function ShowcaseImgListEditor({
       {shrinkStage === 'running' && (
         <div className="setup-overlay">
           <div className="sc-shrink-box">
-            <p>Shrinking… {shrinkProgress?.done ?? 0}/{shrinkProgress?.total ?? 0}</p>
+            <p>{t('Shrinking…')} {shrinkProgress?.done ?? 0}/{shrinkProgress?.total ?? 0}</p>
           </div>
         </div>
       )}
@@ -2172,7 +2146,7 @@ export default function ShowcaseImgListEditor({
       {autoInsertPopup && (
         <div className="setup-overlay" onMouseDown={() => setAutoInsertPopup(null)}>
           <div className="sc-shrink-box sc-auto-insert-popup" onMouseDown={(e) => e.stopPropagation()}>
-            <p>Automatic insertion of images dropped in folder:</p>
+            <p>{t('Automatic insertion of images dropped in folder:')}</p>
             <input
               type="text"
               className="sc-auto-insert-folder-input"
@@ -2182,12 +2156,8 @@ export default function ShowcaseImgListEditor({
             />
             {autoInsertPopup.error && <div className="sc-viewer-err">{autoInsertPopup.error}</div>}
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setAutoInsertPopup(null)} disabled={autoInsertPopup.checking}>
-                Cancel
-              </button>
-              <button type="button" className="primary" onClick={handleStartListening} disabled={autoInsertPopup.checking}>
-                Start listening
-              </button>
+              <button type="button" onClick={() => setAutoInsertPopup(null)} disabled={autoInsertPopup.checking}>{t('Cancel')}</button>
+              <button type="button" className="primary" onClick={handleStartListening} disabled={autoInsertPopup.checking}>{t('Start listening')}</button>
             </div>
           </div>
         </div>

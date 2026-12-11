@@ -7,6 +7,7 @@ import VersionsPanel from './VersionsPanel.jsx';
 import SharedDataPanel from './SharedDataPanel.jsx';
 import { useAuth } from './AuthContext.jsx';
 import { setMaintenanceMode } from './data/backend.js';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX410 <menu-admin>: dropdown grouping admin-only views.
 // FIX410.2.1 Visits → <panel-visits>; FIX410.2.2 Users →
@@ -17,6 +18,8 @@ import { setMaintenanceMode } from './data/backend.js';
 // rendered on a project page); FIX410.1.1.5 Versions →
 // <panel-app-versions>.
 export default function AdminMenu({ className = '', projectId = null }) {
+  // FIX509 i18n
+  const t = useT('410. Admin menu');
   const { profile, inMaintenance, refreshMaintenance } = useAuth();
   const isAdmin = !!profile?.is_admin;
   const [open, setOpen] = useState(false);
@@ -46,9 +49,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
           onClick={() => setOpen((v) => !v)}
           aria-haspopup="menu"
           aria-expanded={open}
-        >
-          Admin ▾
-        </button>
+        >{t('Admin ▾')}</button>
         {open && (
           <ul className="sc-menu-items" role="menu">
             <li>
@@ -57,9 +58,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
                 role="menuitem"
                 data-yagu-id="menu-option-visits"
                 onClick={() => { setOpen(false); setVisitsOpen(true); }}
-              >
-                Visits
-              </button>
+              >{t('Visits')}</button>
             </li>
             <li>
               <button
@@ -67,9 +66,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
                 role="menuitem"
                 data-yagu-id="menu-option-users"
                 onClick={() => { setOpen(false); setUsersOpen(true); }}
-              >
-                Users
-              </button>
+              >{t('Users')}</button>
             </li>
             <li>
               <button
@@ -77,9 +74,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
                 role="menuitem"
                 data-yagu-id="menu-option-projects"
                 onClick={() => { setOpen(false); setProjectsOpen(true); }}
-              >
-                Projects
-              </button>
+              >{t('Projects')}</button>
             </li>
             <li>
               {/* FIX410.2 [Shared data], between Projects and Messages:
@@ -89,9 +84,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
                 role="menuitem"
                 data-yagu-id="menu-option-shared-data"
                 onClick={() => { setOpen(false); setSharedOpen(true); }}
-              >
-                Shared data
-              </button>
+              >{t('Shared data')}</button>
             </li>
             <li>
               {/* FIX410.1.1.4 + FIX410.1.1.4.1 <menu-option-messages>:
@@ -102,9 +95,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
                 role="menuitem"
                 data-yagu-id="menu-option-messages"
                 onClick={() => { setOpen(false); setMessagesOpen(true); }}
-              >
-                Messages
-              </button>
+              >{t('Messages')}</button>
             </li>
             <li>
               {/* FIX410.1.1.5 + FIX410.1.1.5.1 <menu-option-versions>:
@@ -114,9 +105,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
                 role="menuitem"
                 data-yagu-id="menu-option-versions"
                 onClick={() => { setOpen(false); setVersionsOpen(true); }}
-              >
-                App versions
-              </button>
+              >{t('App versions')}</button>
             </li>
             {isAdmin && (
               <li className="sc-menu-checkbox-item">
@@ -134,9 +123,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
                         .then(refreshMaintenance)
                         .catch(() => {});
                     }}
-                  />
-                  In maintenance
-                </label>
+                  />{t('In maintenance')}</label>
               </li>
             )}
           </ul>

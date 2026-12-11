@@ -4,7 +4,7 @@ import {
   updateLanguage,
   deleteLanguage,
 } from './data/backend.js';
-import { useLanguage, notifyLanguageUpdated } from './i18n/i18n.jsx';
+import { useLanguage, notifyLanguageUpdated, useT } from './i18n/i18n.jsx';
 import { I18N_KEYS } from './i18n/keys.js';
 import { IconAdd, IconDelete } from './Icons.jsx';
 
@@ -20,6 +20,8 @@ import { IconAdd, IconDelete } from './Icons.jsx';
 // Both subtabs reserve the same min-height so switching tabs
 // doesn't make the popup jump.
 export default function LanguageSetupPanel() {
+  // FIX509 i18n
+  const t = useT('509. Setup panel/Language tab');
   const { languages, activeCode, setActiveCode, reload } = useLanguage();
   const [tab, setTab] = useState('languages');
   const [busy, setBusy] = useState(false);
@@ -59,7 +61,7 @@ export default function LanguageSetupPanel() {
   const onDelete = async (lang) => {
     if (!lang) return;
     const ok = window.confirm(
-      `Delete language "${lang.name}" (${lang.code})? Translations will be lost.`,
+      t('Delete language "{name}" ({code})? Translations will be lost.', { name: lang.name, code: lang.code }),
     );
     if (!ok) return;
     setBusy(true);
@@ -84,7 +86,7 @@ export default function LanguageSetupPanel() {
       const code = newCode.trim();
       const name = newName.trim();
       if (!code || !name) {
-        setError('Code and name are required.');
+        setError(t('Code and name are required.'));
         setBusy(false);
         return;
       }
@@ -172,18 +174,14 @@ export default function LanguageSetupPanel() {
           aria-selected={tab === 'languages'}
           className={tab === 'languages' ? 'is-active' : ''}
           onClick={() => setTab('languages')}
-        >
-          Languages
-        </button>
+        >{t('Languages')}</button>
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'labels'}
           className={tab === 'labels' ? 'is-active' : ''}
           onClick={() => setTab('labels')}
-        >
-          Translated Labels
-        </button>
+        >{t('Translated Labels')}</button>
       </div>
       {error && <div className="setup-error">{error}</div>}
 
@@ -202,8 +200,8 @@ export default function LanguageSetupPanel() {
                   className="users-add"
                   onClick={() => setAddOpen(true)}
                   disabled={busy}
-                  aria-label="Add language"
-                  title="Add language"
+                  aria-label={t('Add language')}
+                  title={t('Add language')}
                 >
                   <IconAdd size={20} />
                 </button>
@@ -213,7 +211,7 @@ export default function LanguageSetupPanel() {
               <form className="lang-setup-add" onSubmit={onAdd}>
                 <input
                   type="text"
-                  placeholder="Code (fr, de, …)"
+                  placeholder={t('Code (fr, de, …)')}
                   value={newCode}
                   onChange={(e) => setNewCode(e.target.value)}
                   autoFocus
@@ -221,38 +219,32 @@ export default function LanguageSetupPanel() {
                 />
                 <input
                   type="text"
-                  placeholder="Name"
+                  placeholder={t('Name')}
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   style={{ flex: 1 }}
                 />
-                <button type="submit" className="btn-primary" disabled={busy}>
-                  Add
-                </button>
+                <button type="submit" className="btn-primary" disabled={busy}>{t('Add')}</button>
                 <button
                   type="button"
                   onClick={() => { setAddOpen(false); setNewCode(''); setNewName(''); }}
                   disabled={busy}
-                >
-                  Cancel
-                </button>
+                >{t('Cancel')}</button>
               </form>
             )}
             <table className="setup-items lang-setup-table">
               <thead>
                 <tr>
-                  <th style={{ width: '6rem' }}>Code</th>
-                  <th>Name</th>
-                  <th style={{ width: '4rem', textAlign: 'center' }}>Active</th>
+                  <th style={{ width: '6rem' }}>{t('Code')}</th>
+                  <th>{t('Name')}</th>
+                  <th style={{ width: '4rem', textAlign: 'center' }}>{t('Active')}</th>
                   <th style={{ width: '3rem' }} />
                 </tr>
               </thead>
               <tbody>
                 {visibleLanguages.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="setup-empty">
-                      No language defined yet — add one to start translating.
-                    </td>
+                    <td colSpan={4} className="setup-empty">{t('No language defined yet — add one to start translating.')}</td>
                   </tr>
                 )}
                 {visibleLanguages.map((l) => (
@@ -267,8 +259,8 @@ export default function LanguageSetupPanel() {
                         onChange={() => onMakeActive(l.code)}
                         title={
                           l.code === activeCode
-                            ? 'Currently active'
-                            : 'Use this language now'
+                            ? t('Currently active')
+                            : t('Use this language now')
                         }
                       />
                     </td>
@@ -278,8 +270,8 @@ export default function LanguageSetupPanel() {
                         className="users-remove"
                         onClick={() => onDelete(l)}
                         disabled={busy}
-                        aria-label="Delete language"
-                        title="Delete language"
+                        aria-label={t('Delete language')}
+                        title={t('Delete language')}
                       >
                         <IconDelete size={18} />
                       </button>
@@ -294,23 +286,19 @@ export default function LanguageSetupPanel() {
         {tab === 'labels' && (
           <div className="lang-setup-labels">
             {!activeLang ? (
-              <div className="setup-empty">
-                Pick an active language on the Languages tab first.
-              </div>
+              <div className="setup-empty">{t('Pick an active language on the Languages tab first.')}</div>
             ) : (
               <table className="setup-items lang-setup-table lang-setup-labels-table">
                 <thead>
                   <tr>
-                    <th style={{ width: '40%' }}>Label</th>
+                    <th style={{ width: '40%' }}>{t('Label')}</th>
                     <th>{activeLang.name}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {groupedKeys.length === 0 && (
                     <tr>
-                      <td colSpan={2} className="setup-empty">
-                        No translatable key declared yet.
-                      </td>
+                      <td colSpan={2} className="setup-empty">{t('No translatable key declared yet.')}</td>
                     </tr>
                   )}
                   {groupedKeys.map(([section, entries]) => (

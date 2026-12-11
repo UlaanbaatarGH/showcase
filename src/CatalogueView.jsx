@@ -35,6 +35,7 @@ import { computeImageCaption } from './properties/imgCaption.js';
 import CaptionMarkup, { renderCaptionRuns } from './viewer/CaptionMarkup.jsx';
 import { isAcceptedImage } from './images/importImages.js';
 import { getStagingRoot, getLegacyStagingRoot, migrateLegacyProjectFolder, stagingItemDir, syncStagingFolder, readManifestEntries, sanitizeSegment, createItemStagingFolder, renameItemFolder, clearRenameTag, resolveItemFolderDir, markItemFolderDeleted, clearDeletedTag, rmPath, listStagingItems, readStagedItemImages, imageAttrsFromManifest } from './viewer/itemStaging.js';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX653 <cmd-capture-cam-img>: same local Agent server the (now-relocated)
 // Photo Module and ShowcaseImgListEditor's FIX620 auto-insert already talk
@@ -211,6 +212,8 @@ export default function CatalogueView({
   // signOut moved into ProjectHeaderRight (own useAuth() call) since the
   // sign-out button lives there now — profile is still needed here for
   // other gates (rating, sensitive-field visibility, etc).
+  // FIX509 i18n
+  const tt = useT('502. Catalogue view');
   const { profile } = useAuth();
   const [data, setData] = useState(null);
   // FIX503.4.1: <menu-import>, <button-item-grouping>, <button-setup>,
@@ -619,10 +622,10 @@ export default function CatalogueView({
   // FIX652.3.1.1.1 {item-changes}: only the non-zero change types, in
   // 'new img'/'chged img'/'moved img'/'deleted img' order.
   const formatChanges = (p) => [
-    p.addCount ? `${p.addCount} new img` : null,
-    p.changeCount ? `${p.changeCount} chged img` : null,
-    p.moveCount ? `${p.moveCount} moved img` : null,
-    p.removeCount ? `${p.removeCount} deleted img` : null,
+    p.addCount ? tt('{count} new img', { count: p.addCount }) : null,
+    p.changeCount ? tt('{count} chged img', { count: p.changeCount }) : null,
+    p.moveCount ? tt('{count} moved img', { count: p.moveCount }) : null,
+    p.removeCount ? tt('{count} deleted img', { count: p.removeCount }) : null,
   ].filter(Boolean).join(', ');
   // FIX670.20.3.2: 'm\'ss' elapsed-time format.
   const formatElapsed = (ms) => {
@@ -1351,7 +1354,7 @@ export default function CatalogueView({
   const confirmCreateProject = async () => {
     const name = (createProjectPopup?.name || '').trim();
     if (!name) {
-      setCreateProjectPopup((p) => ({ ...p, error: 'Enter a name' }));
+      setCreateProjectPopup((p) => ({ ...p, error: tt('Enter a name') }));
       return;
     }
     setCreateProjectPopup((p) => ({ ...p, busy: true, error: null }));
@@ -1448,13 +1451,13 @@ export default function CatalogueView({
   const confirmAddLocalItemRef = () => {
     const raw = (offlineAddItemPopup?.value || '').trim();
     if (!/^\d+$/.test(raw)) {
-      setOfflineAddItemPopup((p) => ({ ...p, error: 'Enter a numeric ref' }));
+      setOfflineAddItemPopup((p) => ({ ...p, error: tt('Enter a numeric ref') }));
       return;
     }
     const n = Number(raw);
     const itemName = String(n).padStart(3, '0');
     if ((data?.folders || []).some((f) => f.name === itemName)) {
-      setOfflineAddItemPopup((p) => ({ ...p, error: `Ref ${itemName} is already in use` }));
+      setOfflineAddItemPopup((p) => ({ ...p, error: tt('Ref {ref} is already in use', { ref: itemName }) }));
       return;
     }
     offlineNextRefRef.current = n + 1;
@@ -1470,7 +1473,7 @@ export default function CatalogueView({
   const confirmChangeItemRef = async () => {
     const raw = (changeItemRefPopup?.value || '').trim();
     if (!/^\d+$/.test(raw)) {
-      setChangeItemRefPopup((p) => ({ ...p, error: 'Enter a numeric ref' }));
+      setChangeItemRefPopup((p) => ({ ...p, error: tt('Enter a numeric ref') }));
       return;
     }
     const start = Number(raw);
@@ -1491,7 +1494,7 @@ export default function CatalogueView({
     const untouchedNames = new Set((data?.folders || []).filter((f) => !ids.includes(f.id)).map((f) => f.name));
     const collision = renames.find((r) => untouchedNames.has(r.newName));
     if (collision) {
-      setChangeItemRefPopup((p) => ({ ...p, error: `Ref ${collision.newName} is already in use` }));
+      setChangeItemRefPopup((p) => ({ ...p, error: tt('Ref {ref} is already in use', { ref: collision.newName }) }));
       return;
     }
     setChangeItemRefPopup(null);
@@ -1669,7 +1672,7 @@ export default function CatalogueView({
   const handleStartCameraCapture = async () => {
     const folder = (cameraCapturePopup?.folder || '').trim();
     if (!folder) {
-      setCameraCapturePopup((p) => ({ ...p, error: 'Enter a folder path' }));
+      setCameraCapturePopup((p) => ({ ...p, error: tt('Enter a folder path') }));
       return;
     }
     setCameraCapturePopup((p) => ({ ...p, checking: true, error: null }));
@@ -1677,7 +1680,7 @@ export default function CatalogueView({
       const res = await fetch(`${AGENT_URL}/agent/dir/list?path=${encodeURIComponent(folder)}`);
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setCameraCapturePopup((p) => ({ ...p, checking: false, error: body.error || 'Folder not found or not accessible' }));
+        setCameraCapturePopup((p) => ({ ...p, checking: false, error: body.error || tt('Folder not found or not accessible') }));
         return;
       }
       localStorage.setItem(CAMERA_CAPTURE_LAST_FOLDER_KEY, folder);
@@ -1707,7 +1710,7 @@ export default function CatalogueView({
       setCameraCapturePopup(null);
       setCameraCaptureActive(true);
     } catch {
-      setCameraCapturePopup((p) => ({ ...p, checking: false, error: 'Folder not found or not accessible' }));
+      setCameraCapturePopup((p) => ({ ...p, checking: false, error: tt('Folder not found or not accessible') }));
     }
   };
   // FIX620.4 / FIX620.4.2.2: sync process for "Create item mode" — poll the
@@ -2069,7 +2072,7 @@ export default function CatalogueView({
   const valueForGroup = (folder) => {
     if (!activeGroup) return undefined;
     if (activeGroup.property_id === 'img') {
-      return folder.has_image ? 'With image' : 'No image';
+      return folder.has_image ? tt('With image') : tt('No image');
     }
     // FIX373.5.1 (Topic 6, User's basket): a single 'My basket' grouping
     // on the logged-in user's own rating. The generic bucketing (FIX374)
@@ -2243,7 +2246,7 @@ export default function CatalogueView({
           };
         });
       if (blanks.length > 0) {
-        strips.push({ key: '__novalue__', label: '(no value)', items: [...blanks].sort(byRef) });
+        strips.push({ key: '__novalue__', label: tt('(no value)'), items: [...blanks].sort(byRef) });
       }
       return strips;
     }
@@ -2260,7 +2263,7 @@ export default function CatalogueView({
     const strips = [...byValue.entries()]
       .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))
       .map(([key, items]) => ({ key, label: key, items: [...items].sort(byRef) }));
-    if (blanks.length > 0) strips.push({ key: '__novalue__', label: '(no value)', items: blanks });
+    if (blanks.length > 0) strips.push({ key: '__novalue__', label: tt('(no value)'), items: blanks });
     return strips;
   }, [displayedFolders, galleryPropertyId, propertiesById, propertiesByLabel, data?.rating_setup]);
 
@@ -2433,7 +2436,7 @@ export default function CatalogueView({
     const folder = (data?.folders || []).find((f) => f.id === selectedFolderId);
     if (!folder?.is_flagged) return null;
     return (
-      <div className="sc-viewer-flag-icon" data-yagu-id="icon-item-flag" title="Flagged">
+      <div className="sc-viewer-flag-icon" data-yagu-id="icon-item-flag" title={tt('Flagged')}>
         <IconFlag size={18} />
       </div>
     );
@@ -2677,8 +2680,8 @@ export default function CatalogueView({
     return (
       <div className="sc-error">
         <div className="sc-error-content">
-          <div>Error: {error}</div>
-          <button type="button" onClick={() => setError(null)}>Dismiss</button>
+          <div>{tt('Error: {error}', { error })}</div>
+          <button type="button" onClick={() => setError(null)}>{tt('Dismiss')}</button>
         </div>
       </div>
     );
@@ -2717,7 +2720,7 @@ export default function CatalogueView({
             full-page state with no header above it. Reuses
             .sc-my-ratings-content's flex:1 (fills what's left below the
             topbar) instead. */}
-        <div className="sc-my-ratings-content sc-catalogue-loading">Loading…</div>
+        <div className="sc-my-ratings-content sc-catalogue-loading">{tt('Loading…')}</div>
       </div>
     );
   }
@@ -2790,7 +2793,7 @@ export default function CatalogueView({
             setActiveBucketKey(null);
           }}
         >
-          <option value="">Group by</option>
+          <option value="">{tt('Group by')}</option>
           {groups.map((g) => {
             const fallback =
               g.property_id === 'img'
@@ -2835,8 +2838,8 @@ export default function CatalogueView({
         onClick={(e) => handleHeaderClick(key, e.ctrlKey || e.metaKey)}
         title={
           col.type === 'img_zoom'
-            ? `Max zoom factor of all the item images based on ${REFERENCE_VIEWPORT.w}×${REFERENCE_VIEWPORT.h}` // FIX521.3.5.5
-            : 'Click to sort. Ctrl-click to add a secondary sort key.'
+            ? tt('Max zoom factor of all the item images based on {w}×{h}', { w: REFERENCE_VIEWPORT.w, h: REFERENCE_VIEWPORT.h })
+            : tt('Click to sort. Ctrl-click to add a secondary sort key.')
         }
       >
         {label}
@@ -2851,11 +2854,11 @@ export default function CatalogueView({
     // FIX510.5.4: _hash marks the fallback # column — always '#', never the renamed label.
     if (col.type === 'folder_name') return col._hash ? '#' : folderColumnName;
     if (col.type === 'img') return 'Img';
-    if (col.type === 'img_size') return 'Img size'; // FIX504.2.1.2.2.4
-    if (col.type === 'img_zoom') return 'Img zoom factor'; // FIX504.2.1.2.2.5
-    if (col.type === 'my_rating') return 'My Rating'; // FIX352.3.4.5
+    if (col.type === 'img_size') return tt('Img size'); // FIX504.2.1.2.2.4
+    if (col.type === 'img_zoom') return tt('Img zoom factor'); // FIX504.2.1.2.2.5
+    if (col.type === 'my_rating') return tt('My Rating'); // FIX352.3.4.5
     const prop = properties.find((p) => p.id === col.property_id);
-    if (!prop) return '(missing)';
+    if (!prop) return tt('(missing)');
     return (prop.short_label && prop.short_label.trim()) || prop.label;
   };
 
@@ -2869,8 +2872,8 @@ export default function CatalogueView({
           className="sc-filter-input"
           value={filters[key] ?? ''}
           onChange={(e) => setFilter(key, e.target.value)}
-          placeholder="filter…"
-          aria-label={`Filter ${label}`}
+          placeholder={tt('filter…')}
+          aria-label={tt('Filter {label}', { label })}
         />
       </th>
     );
@@ -3045,9 +3048,7 @@ export default function CatalogueView({
               onClick={() => setProjectsMenuOpen((v) => !v)}
               aria-haspopup="menu"
               aria-expanded={projectsMenuOpen}
-            >
-              Projects ▾
-            </button>
+            >{tt('Projects ▾')}</button>
             {projectsMenuOpen && (
               <ul className="sc-menu-items" role="menu">
                 {allProjects.map((p) => (
@@ -3071,9 +3072,7 @@ export default function CatalogueView({
                     role="menuitem"
                     data-yagu-id="cmd-create-new-project"
                     onClick={() => setCreateProjectPopup({ name: '', error: null, busy: false })}
-                  >
-                    Create new project
-                  </button>
+                  >{tt('Create new project')}</button>
                 </li>
               </ul>
             )}
@@ -3147,9 +3146,7 @@ export default function CatalogueView({
                 className="sc-menu-trigger"
                 data-yagu-id="button-columns"
                 onClick={() => setShowColumns(true)}
-              >
-                Columns
-              </button>
+              >{tt('Columns')}</button>
             )}
             {/* FIX503.2.4 + FIX503.2.4.0 + FIX503.3.3 + FIX300.3.10.3.2
                 <button-item-grouping>: opens <panel-item-grouping-setup> in a
@@ -3160,9 +3157,7 @@ export default function CatalogueView({
                 className="sc-menu-trigger"
                 data-yagu-id="button-item-grouping"
                 onClick={() => setShowGrouping(true)}
-              >
-                Grouping
-              </button>
+              >{tt('Grouping')}</button>
             )}
           </>
         )}
@@ -3190,7 +3185,7 @@ export default function CatalogueView({
               aria-haspopup="menu"
               aria-expanded={menuOpen}
             >
-              {isLocalApp ? 'Commands ▾' : 'Import ▾'}
+              {isLocalApp ? tt('Commands ▾') : tt('Import ▾')}
             </button>
             {menuOpen && (
               <ul className="sc-menu-items" role="menu">
@@ -3218,9 +3213,7 @@ export default function CatalogueView({
                               window.open(viewSetup.properties_gsheet_url, '_blank', 'noopener');
                               checkOpenedGsheet();
                             }}
-                          >
-                            Open properties gsheet
-                          </button>
+                          >{tt('Open properties gsheet')}</button>
                         </li>
                         {/* FIX370.3 <cmd-import-properties-gsheet>: opens
                             the Google Sheet import dialog (FIX370). Id
@@ -3232,9 +3225,7 @@ export default function CatalogueView({
                             role="menuitem"
                             data-yagu-id="cmd-import-properties-gsheet"
                             onClick={() => { setMenuOpen(false); setImportOpen(true); }}
-                          >
-                            Import properties gsheet
-                          </button>
+                          >{tt('Import properties gsheet')}</button>
                         </li>
                         {/* FIX371.2 <cmd-import-harddisk-img>. */}
                         <li>
@@ -3243,9 +3234,7 @@ export default function CatalogueView({
                             role="menuitem"
                             data-yagu-id="cmd-import-harddisk-img"
                             onClick={() => { setMenuOpen(false); setImportImagesOpen(true); }}
-                          >
-                            Import images
-                          </button>
+                          >{tt('Import images')}</button>
                         </li>
                         {/* FIX369.1.1 'other/<cmd-set-properties-gsheet>':
                             same nested flyout submenu mechanism as
@@ -3258,9 +3247,7 @@ export default function CatalogueView({
                             aria-haspopup="menu"
                             aria-expanded={otherCommandsOpen}
                             onClick={(e) => { e.stopPropagation(); setOtherCommandsOpen((v) => !v); }}
-                          >
-                            Other… ▸
-                          </button>
+                          >{tt('Other… ▸')}</button>
                           {otherCommandsOpen && (
                             <ul className="sc-menu-items sc-submenu" role="menu">
                               <li>
@@ -3273,9 +3260,7 @@ export default function CatalogueView({
                                     setOtherCommandsOpen(false);
                                     setSetGsheetPopup({ initialUrl: viewSetup.properties_gsheet_url || '' });
                                   }}
-                                >
-                                  Set properties gsheet
-                                </button>
+                                >{tt('Set properties gsheet')}</button>
                               </li>
                             </ul>
                           )}
@@ -3293,9 +3278,7 @@ export default function CatalogueView({
                             role="menuitem"
                             data-yagu-id="cmd-set-properties-gsheet"
                             onClick={() => { setMenuOpen(false); setSetGsheetPopup({ initialUrl: '' }); }}
-                          >
-                            Set properties gsheet
-                          </button>
+                          >{tt('Set properties gsheet')}</button>
                         </li>
                         <li>
                           <button
@@ -3303,9 +3286,7 @@ export default function CatalogueView({
                             role="menuitem"
                             data-yagu-id="cmd-import-harddisk-img"
                             onClick={() => { setMenuOpen(false); setImportImagesOpen(true); }}
-                          >
-                            Import images
-                          </button>
+                          >{tt('Import images')}</button>
                         </li>
                       </>
                     )}
@@ -3321,9 +3302,7 @@ export default function CatalogueView({
                       role="menuitem"
                       data-yagu-id="cmd-add-item"
                       onClick={() => { setMenuOpen(false); handleAddItemClick(); }}
-                    >
-                      Add item
-                    </button>
+                    >{tt('Add item')}</button>
                   </li>
                 )}
                 {/* FIX658 <cmd-delete-item>: enabled only when 1+ items
@@ -3336,9 +3315,7 @@ export default function CatalogueView({
                       data-yagu-id="cmd-delete-item"
                       disabled={selectedFolderIds.length === 0}
                       onClick={() => { setMenuOpen(false); setDeleteItemPopup(true); }}
-                    >
-                      Delete item
-                    </button>
+                    >{tt('Delete item')}</button>
                   </li>
                 )}
                 {/* FIX656 <cmd-publish-all-changes> / FIX652 [ex-FIX375]:
@@ -3351,10 +3328,8 @@ export default function CatalogueView({
                       data-yagu-id="cmd-publish-all-changes"
                       onClick={() => { setMenuOpen(false); handleOpenCrossPublish(); }}
                       disabled={isLocalModeActive()}
-                      title={isLocalModeActive() ? 'Unavailable while offline' : undefined}
-                    >
-                      Publish all
-                    </button>
+                      title={isLocalModeActive() ? tt('Unavailable while offline') : undefined}
+                    >{tt('Publish all')}</button>
                   </li>
                 )}
                 {/* FIX656 'Other…': a true nested flyout submenu (not an
@@ -3371,9 +3346,7 @@ export default function CatalogueView({
                       aria-haspopup="menu"
                       aria-expanded={otherCommandsOpen}
                       onClick={(e) => { e.stopPropagation(); setOtherCommandsOpen((v) => !v); }}
-                    >
-                      Other… ▸
-                    </button>
+                    >{tt('Other… ▸')}</button>
                     {otherCommandsOpen && (
                       <ul className="sc-menu-items sc-submenu" role="menu">
                         {/* FIX656 <cmd-capture-cam-img> / FIX653.1 /
@@ -3391,9 +3364,7 @@ export default function CatalogueView({
                             onClick={() => { setMenuOpen(false); handleToggleCameraCapture(); }}
                           >
                             {cameraCaptureActive ? '✓ ' : ''}
-                            <IconCamera size={16} style={{ verticalAlign: '-0.2em', marginRight: '0.35em' }} />
-                            Camera capture
-                          </button>
+                            <IconCamera size={16} style={{ verticalAlign: '-0.2em', marginRight: '0.35em' }} />{tt('Camera capture')}</button>
                         </li>
                         {/* FIX657 <cmd-change-item-ref>: enabled only when
                             1+ items selected (FIX657.1). FIX657.2: prefill
@@ -3410,9 +3381,7 @@ export default function CatalogueView({
                               const firstRef = (data?.folders || []).find((f) => f.id === selectedFolderIds[0])?.name || '';
                               setChangeItemRefPopup({ value: firstRef, error: null });
                             }}
-                          >
-                            Change item ref
-                          </button>
+                          >{tt('Change item ref')}</button>
                         </li>
                         {/* FIX661 <cmd-undelete-item> / FIX670.10.10 /
                             FIX658.2 (this block's own Enabling entry,
@@ -3429,9 +3398,7 @@ export default function CatalogueView({
                             data-yagu-id="cmd-undelete-item"
                             disabled={!selectedFolderIds.some((id) => (data?.folders || []).find((f) => f.id === id)?.pendingRemoval)}
                             onClick={() => { setMenuOpen(false); setUndeleteItemPopup(true); }}
-                          >
-                            Undelete item
-                          </button>
+                          >{tt('Undelete item')}</button>
                         </li>
                         {/* FIX659 <cmd-reset-item> / FIX670.10.11: FIX659.2
                             (updated) — visible only in on-line mode, and
@@ -3449,11 +3416,9 @@ export default function CatalogueView({
                               isLocalModeActive()
                               || !selectedFolderIds.some((id) => isUnpublishedPublicItem((data?.folders || []).find((f) => f.id === id)))
                             }
-                            title={isLocalModeActive() ? 'Unavailable while offline' : undefined}
+                            title={isLocalModeActive() ? tt('Unavailable while offline') : undefined}
                             onClick={() => { setMenuOpen(false); setResetItemPopup(true); }}
-                          >
-                            Reset item
-                          </button>
+                          >{tt('Reset item')}</button>
                         </li>
                         {/* FIX660 <cmd-publish-selection>: enabled only
                             when 1+ of the selected items is staged
@@ -3468,10 +3433,8 @@ export default function CatalogueView({
                               isLocalModeActive()
                               || !selectedFolderIds.some((id) => isItemStaged((data?.folders || []).find((f) => f.id === id)))
                             }
-                            title={isLocalModeActive() ? 'Unavailable while offline' : undefined}
-                          >
-                            Publish selection
-                          </button>
+                            title={isLocalModeActive() ? tt('Unavailable while offline') : undefined}
+                          >{tt('Publish selection')}</button>
                         </li>
                       </ul>
                     )}
@@ -3495,8 +3458,8 @@ export default function CatalogueView({
               onClick={() => setSetupMenuOpen((v) => !v)}
               aria-haspopup="menu"
               aria-expanded={setupMenuOpen}
-              aria-label="Setup"
-              title="Setup"
+              aria-label={tt('Setup')}
+              title={tt('Setup')}
             >
               ⚙
             </button>
@@ -3510,8 +3473,7 @@ export default function CatalogueView({
                     data-yagu-id="cmd-stay-in-edition"
                     onClick={() => { setSetupMenuOpen(false); toggleStayInEdition(); }}
                   >
-                    {stayInEdition ? '✓ ' : ''}Stay in edition
-                  </button>
+                    {stayInEdition ? '✓ ' : ''}{tt('Stay in edition')}</button>
                 </li>
                 {/* FIX654.2 <cmd-hide-sections> */}
                 <li>
@@ -3521,8 +3483,7 @@ export default function CatalogueView({
                     data-yagu-id="cmd-hide-sections"
                     onClick={() => { setSetupMenuOpen(false); toggleHideSections(); }}
                   >
-                    {hideSections ? '✓ ' : ''}Hide Section &amp; Caption
-                  </button>
+                    {hideSections ? '✓ ' : ''}{tt('Hide Section & Caption')}</button>
                 </li>
               </ul>
             )}
@@ -3534,8 +3495,8 @@ export default function CatalogueView({
         {isLocalApp && cameraCaptureActive && (
           <span
             className="sc-flash-red"
-            title="Camera capture active"
-            aria-label="Camera capture active"
+            title={tt('Camera capture active')}
+            aria-label={tt('Camera capture active')}
           >
             <IconCamera size={20} />
           </span>
@@ -3559,8 +3520,8 @@ export default function CatalogueView({
                 className="sc-setup-btn"
                 data-yagu-id="button-setup"
                 onClick={() => setShowSetup(true)}
-                aria-label="Open setup"
-                title="Setup"
+                aria-label={tt('Open setup')}
+                title={tt('Setup')}
               >
                 ⚙
               </button>
@@ -3662,7 +3623,7 @@ export default function CatalogueView({
                   );
                 })}
                 {bucketList.length === 0 && (
-                  <li className="sc-buckets-empty">(no matching values)</li>
+                  <li className="sc-buckets-empty">{tt('(no matching values)')}</li>
                 )}
               </ul>
             </section>
@@ -3719,12 +3680,12 @@ export default function CatalogueView({
                     setGalleryPropertyId(raw === 'my_rating' ? raw : Number(raw));
                   }}
                 >
-                  <option value="">No sorting</option>
+                  <option value="">{tt('No sorting')}</option>
                   {/* FIX352.3.4.5.1: 'My Rating' is added to/removed from
                       this selector the same way it is from the Columns
                       picker -- present only while the caller is a rater. */}
                   {isRegisteredRater && (
-                    <option data-yagu-id="property-my-rating" value="my_rating">My Rating</option>
+                    <option data-yagu-id="property-my-rating" value="my_rating">{tt('My Rating')}</option>
                   )}
                   {properties.map((p) => (
                     <option key={p.id} value={p.id}>{p.label}</option>
@@ -3793,13 +3754,13 @@ export default function CatalogueView({
                             {/* FIX511.2.0.1 (updated) <action-item-flagging>:
                                 red flag, top-left of the thumbnail. */}
                             {f.is_flagged && (
-                              <div className="sc-gallery-flag-icon" data-yagu-id="icon-item-flag" title="Flagged">
+                              <div className="sc-gallery-flag-icon" data-yagu-id="icon-item-flag" title={tt('Flagged')}>
                                 <IconFlag size={12} />
                               </div>
                             )}
                           </div>
                         ) : (
-                          <div className="sc-gallery-cell-blank">No image</div>
+                          <div className="sc-gallery-cell-blank">{tt('No image')}</div>
                         )}
                         {/* FIX511.2.3 / .2.4 / .2.5: ref, my rating icon,
                             conflict icon -- one caption line. FIX511.4.4:
@@ -3827,7 +3788,7 @@ export default function CatalogueView({
               </div>
             ))}
             {displayedFolders.length === 0 && (
-              <div className="sc-empty">No items match the current filter.</div>
+              <div className="sc-empty">{tt('No items match the current filter.')}</div>
             )}
             </div>
           </section>
@@ -3885,9 +3846,7 @@ export default function CatalogueView({
                 })}
                 {displayedFolders.length === 0 && (
                   <tr>
-                    <td colSpan={configuredColumns.length || 1} className="sc-empty">
-                      No items match the current filter.
-                    </td>
+                    <td colSpan={configuredColumns.length || 1} className="sc-empty">{tt('No items match the current filter.')}</td>
                   </tr>
                 )}
               </tbody>
@@ -3899,7 +3858,7 @@ export default function CatalogueView({
           onMouseDown={onSplitterDown}
           role="separator"
           aria-orientation="vertical"
-          title="Drag to resize"
+          title={tt('Drag to resize')}
         />
         {/* FIX502.2.3 / FIX515.0 <panel-item>: a panel dedicated to the
             selected item -- Images (<panel-item-img-list>) + Details
@@ -3922,9 +3881,7 @@ export default function CatalogueView({
                 setViewerTab('images');
                 setEditionMode(false);
               }}
-            >
-              Images
-            </button>
+            >{tt('Images')}</button>
             <button
               type="button"
               role="tab"
@@ -3934,9 +3891,7 @@ export default function CatalogueView({
                 setViewerTab('details');
                 setEditionMode(false);
               }}
-            >
-              Details
-            </button>
+            >{tt('Details')}</button>
             {/* Experimental spike (uncommitted, no spec item): a Google
                 Maps-style square "layers" icon button, immediately left of
                 Edit/Quit. Wrapped together with Edit/Quit under one
@@ -3953,7 +3908,7 @@ export default function CatalogueView({
                   className={`sc-viewer-layers-btn${showImgSizeInfo ? ' active' : ''}`}
                   onClick={() => setShowImgSizeInfo((v) => !v)}
                   aria-pressed={showImgSizeInfo}
-                  title={showImgSizeInfo ? 'Hide image size info' : 'Show image size info'}
+                  title={showImgSizeInfo ? tt('Hide image size info') : tt('Show image size info')}
                 >
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
                     <polygon points="12,3 21,9 12,15 3,9" />
@@ -3976,20 +3931,16 @@ export default function CatalogueView({
                     data-yagu-id="cmd-quit-edit-item-page"
                     onClick={() => setEditionMode(false)}
                     disabled={imagesEditPending}
-                    title="Quit"
-                  >
-                    Quit
-                  </button>
+                    title={tt('Quit')}
+                  >{tt('Quit')}</button>
                 ) : (
                   <button
                     type="button"
                     className="sc-viewer-edit-btn"
                     data-yagu-id="cmd-edit-item-page"
                     onClick={() => setEditionMode(true)}
-                    title="Edit"
-                  >
-                    Edit
-                  </button>
+                    title={tt('Edit')}
+                  >{tt('Edit')}</button>
                 )
               )}
             </div>
@@ -4168,7 +4119,7 @@ export default function CatalogueView({
                     data-yagu-id="cmd-prev-img"
                     onClick={() => setCurrentImageIdx((i) => Math.max(0, i - 1))}
                     disabled={currentImageIdx === 0}
-                    aria-label="Previous image"
+                    aria-label={tt('Previous image')}
                   >
                     ‹
                   </button>
@@ -4188,7 +4139,7 @@ export default function CatalogueView({
                       setCurrentImageIdx((i) => Math.min(images.length - 1, i + 1))
                     }
                     disabled={currentImageIdx >= images.length - 1}
-                    aria-label="Next image"
+                    aria-label={tt('Next image')}
                   >
                     ›
                   </button>
@@ -4221,7 +4172,7 @@ export default function CatalogueView({
                                   type="button"
                                   className={bare.run === activeRun ? 'active' : ''}
                                   onClick={() => setCurrentImageIdx(bare.run.startIdx)}
-                                  title={`Jump to image ${bare.run.startIdx + 1} ("${bare.run.section}")`}
+                                  title={tt('Jump to image {n} ("{section}")', { n: bare.run.startIdx + 1, section: bare.run.section })}
                                 >
                                   {runLabel(bare.run)}
                                 </button>
@@ -4237,7 +4188,7 @@ export default function CatalogueView({
                                   type="button"
                                   className={`sc-section-header${bare.run === activeRun ? ' active' : ''}`}
                                   onClick={() => setCurrentImageIdx(bare.run.startIdx)}
-                                  title={`Jump to image ${bare.run.startIdx + 1} ("${bare.run.section}")`}
+                                  title={tt('Jump to image {n} ("{section}")', { n: bare.run.startIdx + 1, section: bare.run.section })}
                                 >
                                   {runLabel(bare.run)}
                                 </button>
@@ -4253,7 +4204,7 @@ export default function CatalogueView({
                                       type="button"
                                       className={it.run === activeRun ? 'active' : ''}
                                       onClick={() => setCurrentImageIdx(it.run.startIdx)}
-                                      title={`Jump to image ${it.run.startIdx + 1} ("${it.run.section}")`}
+                                      title={tt('Jump to image {n} ("{section}")', { n: it.run.startIdx + 1, section: it.run.section })}
                                     >
                                       {subLabel(it)}
                                     </button>
@@ -4288,7 +4239,7 @@ export default function CatalogueView({
                             data-yagu-id="panel-img-viewer-tools"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <span className="sc-viewer-zoom-label">Zoom</span>
+                            <span className="sc-viewer-zoom-label">{tt('Zoom')}</span>
                             <input
                               type="range"
                               data-yagu-id="cmd-zoom-slider"
@@ -4297,8 +4248,8 @@ export default function CatalogueView({
                               step={0.1}
                               value={zoomLevel}
                               onChange={(e) => setZoomLevel(Number(e.target.value))}
-                              aria-label="Zoom image"
-                              title="Zoom"
+                              aria-label={tt('Zoom image')}
+                              title={tt('Zoom')}
                             />
                           </div>
                           <div
@@ -4314,8 +4265,8 @@ export default function CatalogueView({
                             onWheel={onZoomWheel}
                             title={
                               zoomLevel > 1
-                                ? 'Drag to pan'
-                                : 'Click to view full screen — swipe left/right to navigate'
+                                ? tt('Drag to pan')
+                                : tt('Click to view full screen — swipe left/right to navigate')
                             }
                           >
                             {/* FIX525.3.5 (updated, user-reported): the flag
@@ -4377,8 +4328,8 @@ export default function CatalogueView({
                     ) : (
                       <div className="sc-viewer-empty">
                         {selectedFolderId == null
-                          ? 'No item selected.'
-                          : 'No images in this item.'}
+                          ? tt('No item selected.')
+                          : tt('No images in this item.')}
                       </div>
                     )}
                   </div>
@@ -4500,7 +4451,7 @@ export default function CatalogueView({
       {cameraCapturePopup && (
         <div className="setup-overlay" onMouseDown={() => setCameraCapturePopup(null)}>
           <div className="sc-shrink-box sc-auto-insert-popup" onMouseDown={(e) => e.stopPropagation()}>
-            <p>Automatic insertion of images dropped in folder:</p>
+            <p>{tt('Automatic insertion of images dropped in folder:')}</p>
             <input
               type="text"
               className="sc-auto-insert-folder-input"
@@ -4510,12 +4461,8 @@ export default function CatalogueView({
             />
             {cameraCapturePopup.error && <div className="sc-viewer-err">{cameraCapturePopup.error}</div>}
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setCameraCapturePopup(null)} disabled={cameraCapturePopup.checking}>
-                Cancel
-              </button>
-              <button type="button" className="primary" onClick={handleStartCameraCapture} disabled={cameraCapturePopup.checking}>
-                Start listening
-              </button>
+              <button type="button" onClick={() => setCameraCapturePopup(null)} disabled={cameraCapturePopup.checking}>{tt('Cancel')}</button>
+              <button type="button" className="primary" onClick={handleStartCameraCapture} disabled={cameraCapturePopup.checking}>{tt('Start listening')}</button>
             </div>
           </div>
         </div>
@@ -4524,7 +4471,7 @@ export default function CatalogueView({
       {offlineAddItemPopup && (
         <div className="setup-overlay" onMouseDown={() => setOfflineAddItemPopup(null)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p>Enter the new item's ref:</p>
+            <p>{tt('Enter the new item\'s ref:')}</p>
             <input
               type="text"
               data-yagu-id="input-add-local-item-ref"
@@ -4535,12 +4482,8 @@ export default function CatalogueView({
             />
             {offlineAddItemPopup.error && <div className="sc-viewer-err">{offlineAddItemPopup.error}</div>}
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setOfflineAddItemPopup(null)}>
-                Cancel
-              </button>
-              <button type="button" className="primary" onClick={confirmAddLocalItemRef}>
-                Add item
-              </button>
+              <button type="button" onClick={() => setOfflineAddItemPopup(null)}>{tt('Cancel')}</button>
+              <button type="button" className="primary" onClick={confirmAddLocalItemRef}>{tt('Add item')}</button>
             </div>
           </div>
         </div>
@@ -4549,7 +4492,7 @@ export default function CatalogueView({
       {changeItemRefPopup && (
         <div className="setup-overlay" onMouseDown={() => setChangeItemRefPopup(null)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p>Enter the first new ref of the selection:</p>
+            <p>{tt('Enter the first new ref of the selection:')}</p>
             <input
               type="text"
               data-yagu-id="input-change-item-ref"
@@ -4560,12 +4503,8 @@ export default function CatalogueView({
             />
             {changeItemRefPopup.error && <div className="sc-viewer-err">{changeItemRefPopup.error}</div>}
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setChangeItemRefPopup(null)}>
-                Cancel
-              </button>
-              <button type="button" className="primary" onClick={confirmChangeItemRef}>
-                OK
-              </button>
+              <button type="button" onClick={() => setChangeItemRefPopup(null)}>{tt('Cancel')}</button>
+              <button type="button" className="primary" onClick={confirmChangeItemRef}>{tt('OK')}</button>
             </div>
           </div>
         </div>
@@ -4596,20 +4535,18 @@ export default function CatalogueView({
       {deleteItemPopup && (
         <div className="setup-overlay" onMouseDown={() => setDeleteItemPopup(false)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p><strong>Item deletion</strong></p>
+            <p><strong>{tt('Item deletion')}</strong></p>
             <p style={{ whiteSpace: 'pre-line' }}>
-              {`Confirm deletion of items ${selectedFolderIds
-                .map((id) => (data?.folders || []).find((f) => f.id === id)?.name)
-                .filter(Boolean)
-                .join('\n')}`}
+              {tt('Confirm deletion of items {items}', {
+                items: selectedFolderIds
+                  .map((id) => (data?.folders || []).find((f) => f.id === id)?.name)
+                  .filter(Boolean)
+                  .join('\n')
+              })}
             </p>
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setDeleteItemPopup(false)}>
-                Cancel
-              </button>
-              <button type="button" className="primary" onClick={confirmDeleteItems}>
-                Confirm
-              </button>
+              <button type="button" onClick={() => setDeleteItemPopup(false)}>{tt('Cancel')}</button>
+              <button type="button" className="primary" onClick={confirmDeleteItems}>{tt('Confirm')}</button>
             </div>
           </div>
         </div>
@@ -4621,25 +4558,23 @@ export default function CatalogueView({
       {resetItemPopup && (
         <div className="setup-overlay" onMouseDown={() => setResetItemPopup(false)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p><strong>Item reset</strong></p>
+            <p><strong>{tt('Item reset')}</strong></p>
             <p style={{ whiteSpace: 'pre-line' }}>
-              {`Items: ${selectedFolderIds
-                .map((id) => (data?.folders || []).find((f) => f.id === id))
-                .filter((f) => isUnpublishedPublicItem(f))
-                .map((f) => f.name)
-                .join('\n')}`}
+              {tt('Items: {items}', {
+                items: selectedFolderIds
+                  .map((id) => (data?.folders || []).find((f) => f.id === id))
+                  .filter((f) => isUnpublishedPublicItem(f))
+                  .map((f) => f.name)
+                  .join('\n')
+              })}
             </p>
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setResetItemPopup(false)}>
-                Cancel
-              </button>
+              <button type="button" onClick={() => setResetItemPopup(false)}>{tt('Cancel')}</button>
               <button
                 type="button"
                 className="primary"
                 onClick={() => { setResetItemPopup(false); handleResetItems(); }}
-              >
-                Confirm
-              </button>
+              >{tt('Confirm')}</button>
             </div>
           </div>
         </div>
@@ -4651,25 +4586,23 @@ export default function CatalogueView({
       {undeleteItemPopup && (
         <div className="setup-overlay" onMouseDown={() => setUndeleteItemPopup(false)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p><strong>Item undeletion</strong></p>
+            <p><strong>{tt('Item undeletion')}</strong></p>
             <p style={{ whiteSpace: 'pre-line' }}>
-              {`Items: ${selectedFolderIds
-                .map((id) => (data?.folders || []).find((f) => f.id === id))
-                .filter((f) => f?.pendingRemoval)
-                .map((f) => f.name)
-                .join('\n')}`}
+              {tt('Items: {items}', {
+                items: selectedFolderIds
+                  .map((id) => (data?.folders || []).find((f) => f.id === id))
+                  .filter((f) => f?.pendingRemoval)
+                  .map((f) => f.name)
+                  .join('\n')
+              })}
             </p>
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setUndeleteItemPopup(false)}>
-                Cancel
-              </button>
+              <button type="button" onClick={() => setUndeleteItemPopup(false)}>{tt('Cancel')}</button>
               <button
                 type="button"
                 className="primary"
                 onClick={() => { setUndeleteItemPopup(false); handleUndeleteItems(); }}
-              >
-                Confirm
-              </button>
+              >{tt('Confirm')}</button>
             </div>
           </div>
         </div>
@@ -4679,7 +4612,7 @@ export default function CatalogueView({
       {createProjectPopup && (
         <div className="setup-overlay" onMouseDown={() => !createProjectPopup.busy && setCreateProjectPopup(null)}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <p>New project name:</p>
+            <p>{tt('New project name:')}</p>
             <input
               type="text"
               data-yagu-id="input-create-new-project-name"
@@ -4691,11 +4624,9 @@ export default function CatalogueView({
             />
             {createProjectPopup.error && <div className="sc-viewer-err">{createProjectPopup.error}</div>}
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => setCreateProjectPopup(null)} disabled={createProjectPopup.busy}>
-                Cancel
-              </button>
+              <button type="button" onClick={() => setCreateProjectPopup(null)} disabled={createProjectPopup.busy}>{tt('Cancel')}</button>
               <button type="button" className="primary" onClick={confirmCreateProject} disabled={createProjectPopup.busy}>
-                {createProjectPopup.busy ? 'Creating…' : 'Create'}
+                {createProjectPopup.busy ? tt('Creating…') : tt('Create')}
               </button>
             </div>
           </div>
@@ -4709,35 +4640,33 @@ export default function CatalogueView({
       {crossPublishStage === 'recap' && crossPublishPlan && (
         <div className="setup-overlay" onMouseDown={() => { setCrossPublishStage(null); setCrossPublishPlan(null); }}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
-            <h3>Item publication:</h3>
+            <h3>{tt('Item publication:')}</h3>
             {crossPublishPlan.length === 0 ? (
-              <p>0 new img, 0 chged img, 0 moved img, 0 deleted img</p>
+              <p>{tt('0 new img, 0 chged img, 0 moved img, 0 deleted img')}</p>
             ) : (
               crossPublishPlan.map((p) => {
                 const changes = formatChanges(p);
                 const size = changes ? ` ${formatMb(p.bytes || 0)}` : '';
                 return (
                   <p key={p.ref}>
-                    {p.kind === 'deleted' && `Ref ${p.ref}: item deleted`}
-                    {p.kind === 'new' && `Ref ${p.ref}: new item, ${changes}${size}`}
+                    {p.kind === 'deleted' && tt('Ref {ref}: item deleted', { ref: p.ref })}
+                    {p.kind === 'new' && tt('Ref {ref}: new item, {changes}{size}', { ref: p.ref, changes, size })}
                     {p.kind === 'renamed' && (
-                      `Ref ${p.ref}: renamed from ${p.oldRef}` + (changes ? `, ${changes}${size}` : '')
+                      tt('Ref {ref}: renamed from {oldRef}', { ref: p.ref, oldRef: p.oldRef }) + (changes ? `, ${changes}${size}` : '')
                     )}
-                    {p.kind === 'plain' && `Ref ${p.ref}: ${changes}${size}`}
+                    {p.kind === 'plain' && tt('Ref {ref}: {changes}{size}', { ref: p.ref, changes, size })}
                   </p>
                 );
               })
             )}
             <div className="sc-shrink-actions">
-              <button type="button" onClick={() => { setCrossPublishStage(null); setCrossPublishPlan(null); }}>Cancel</button>
+              <button type="button" onClick={() => { setCrossPublishStage(null); setCrossPublishPlan(null); }}>{tt('Cancel')}</button>
               <button
                 type="button"
                 className="primary"
                 disabled={crossPublishPlan.length === 0}
                 onClick={confirmCrossPublish}
-              >
-                Confirm
-              </button>
+              >{tt('Confirm')}</button>
             </div>
           </div>
         </div>
@@ -4748,10 +4677,13 @@ export default function CatalogueView({
       {(crossPublishStage === 'running' || crossPublishStage === 'done') && (
         <div className="setup-overlay">
           <div className="sc-shrink-box">
-            <h3>Publication</h3>
-            <p>Items: {crossPublishProgress?.done ?? 0} / {crossPublishProgress?.total ?? 0}</p>
-            <p>Size: {formatMb(crossPublishProgress?.bytesDone ?? 0)} / {formatMb(crossPublishProgress?.totalBytes ?? 0)}</p>
-            <p>Elapsed time: {formatElapsed(crossPublishElapsedMs)}</p>
+            <h3>{tt('Publication')}</h3>
+            <p>{tt('Items:')} {crossPublishProgress?.done ?? 0} / {crossPublishProgress?.total ?? 0}</p>
+            <p>{tt('Size: {done} / {total}', {
+              done: formatMb(crossPublishProgress?.bytesDone ?? 0),
+              total: formatMb(crossPublishProgress?.totalBytes ?? 0),
+            })}</p>
+            <p>{tt('Elapsed time: {elapsed}', { elapsed: formatElapsed(crossPublishElapsedMs) })}</p>
             <div className="sc-shrink-actions">
               <button
                 type="button"
@@ -4762,9 +4694,7 @@ export default function CatalogueView({
                   setCrossPublishPlan(null);
                   setCrossPublishProgress(null);
                 }}
-              >
-                Ok
-              </button>
+              >{tt('Ok')}</button>
             </div>
           </div>
         </div>
@@ -4801,7 +4731,7 @@ export default function CatalogueView({
             data-yagu-id="panel-img-viewer-tools"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="sc-viewer-zoom-label">Zoom</span>
+            <span className="sc-viewer-zoom-label">{tt('Zoom')}</span>
             <input
               type="range"
               data-yagu-id="cmd-zoom-slider"
@@ -4810,8 +4740,8 @@ export default function CatalogueView({
               step={0.1}
               value={fsZoomLevel}
               onChange={(e) => setFsZoomLevel(Number(e.target.value))}
-              aria-label="Zoom image"
-              title="Zoom"
+              aria-label={tt('Zoom image')}
+              title={tt('Zoom')}
             />
           </div>
           <div
@@ -4890,7 +4820,7 @@ export default function CatalogueView({
                 data-yagu-id="cmd-prev-img"
                 onClick={() => setCurrentImageIdx((i) => Math.max(0, i - 1))}
                 disabled={currentImageIdx === 0}
-                aria-label="Previous image"
+                aria-label={tt('Previous image')}
               >
                 ‹
               </button>
@@ -4907,7 +4837,7 @@ export default function CatalogueView({
                   setCurrentImageIdx((i) => Math.min(images.length - 1, i + 1))
                 }
                 disabled={currentImageIdx >= images.length - 1}
-                aria-label="Next image"
+                aria-label={tt('Next image')}
               >
                 ›
               </button>

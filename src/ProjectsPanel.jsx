@@ -11,6 +11,7 @@ import {
 import { useAuth } from './AuthContext.jsx';
 import { projectSlug } from './router.js';
 import { IconAdd, IconDelete } from './Icons.jsx';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX351 <panel-project-list>: signed-in projects + managers list.
 // Columns are read-only displays per FIX351.2.1.x; field edits live
@@ -18,6 +19,8 @@ import { IconAdd, IconDelete } from './Icons.jsx';
 // The Remove button (FIX351.2.2) clears managers — it does NOT
 // delete the project.
 export default function ProjectsPanel({ onClose }) {
+  // FIX509 i18n
+  const t = useT('351. Project list panel');
   const { profile } = useAuth();
   const isAdmin = !!profile?.is_admin;
   const [projects, setProjects] = useState(null);
@@ -110,7 +113,7 @@ export default function ProjectsPanel({ onClose }) {
     const target = projects?.find((p) => p.id === selectedId);
     if (!target) return;
     const ok = window.confirm(
-      `Clear all managers of "${target.name}"? The project itself stays.`,
+      t('Clear all managers of "{name}"? The project itself stays.', { name: target.name }),
     );
     if (!ok) return;
     setBusy(true);
@@ -172,10 +175,8 @@ export default function ProjectsPanel({ onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="visits-header">
-          <h2>Projects</h2>
-          <button type="button" className="btn-link" onClick={onClose}>
-            Close
-          </button>
+          <h2>{t('Projects')}</h2>
+          <button type="button" className="btn-link" onClick={onClose}>{t('Close')}</button>
         </header>
         {/* Toolbar: FIX351.5.3-.5.6 keep Add/Remove/Move admin-only;
             FIX351.5.7 Edit is rendered for everyone but enabled only
@@ -192,10 +193,10 @@ export default function ProjectsPanel({ onClose }) {
                 disabled={busy || eligibleUsers.length === 0}
                 title={
                   eligibleUsers.length === 0
-                    ? 'At least one user with a password is required.'
-                    : 'Add project'
+                    ? t('At least one user with a password is required.')
+                    : t('Add project')
                 }
-                aria-label="Add project"
+                aria-label={t('Add project')}
               >
                 <IconAdd size={20} />
               </button>
@@ -206,8 +207,8 @@ export default function ProjectsPanel({ onClose }) {
                 data-yagu-id="button-remove-project"
                 onClick={onRemove}
                 disabled={busy || !selectedId}
-                aria-label="Remove project managers"
-                title="Clear managers of the selected project"
+                aria-label={t('Remove project managers')}
+                title={t('Clear managers of the selected project')}
               >
                 <IconDelete size={20} />
               </button>
@@ -217,8 +218,8 @@ export default function ProjectsPanel({ onClose }) {
                 data-yagu-id="button-move-up-project"
                 onClick={() => move('up')}
                 disabled={busy || !canMoveUp}
-                aria-label="Move project up"
-                title="Move up"
+                aria-label={t('Move project up')}
+                title={t('Move up')}
               >
                 ↑
               </button>
@@ -228,8 +229,8 @@ export default function ProjectsPanel({ onClose }) {
                 data-yagu-id="button-move-down-project"
                 onClick={() => move('down')}
                 disabled={busy || !canMoveDown}
-                aria-label="Move project down"
-                title="Move down"
+                aria-label={t('Move project down')}
+                title={t('Move down')}
               >
                 ↓
               </button>
@@ -243,15 +244,13 @@ export default function ProjectsPanel({ onClose }) {
             data-yagu-id="button-edit-project"
             onClick={() => setEditProjectId(selectedId)}
             disabled={busy || !canEditSelected}
-            title="Edit project"
-          >
-            Edit
-          </button>
+            title={t('Edit project')}
+          >{t('Edit')}</button>
         </div>
         {error && <div className="visits-err">{error}</div>}
-        {projects === null && <div className="visits-loading">Loading…</div>}
+        {projects === null && <div className="visits-loading">{t('Loading…')}</div>}
         {projects && projects.length === 0 && (
-          <div className="visits-empty">No project yet.</div>
+          <div className="visits-empty">{t('No project yet.')}</div>
         )}
         {projects && projects.length > 0 && (
           <div className="projects-table-scroll">
@@ -263,26 +262,26 @@ export default function ProjectsPanel({ onClose }) {
                   cross-header. */}
               <tr>
                 {/* FIX351.2.1.1 Column 'Name'. */}
-                <th rowSpan={2}>Name</th>
+                <th rowSpan={2}>{t('Name')}</th>
                 {/* FIX351.2.1.3 Column 'Is public'. */}
-                <th rowSpan={2}>Is public</th>
-                <th colSpan={6}>Rights</th>
+                <th rowSpan={2}>{t('Is public')}</th>
+                <th colSpan={6}>{t('Rights')}</th>
                 {/* FIX351.2.1.6 Column 'Volume (Mbytes)'. */}
-                <th rowSpan={2}>Volume (Mbytes)</th>
+                <th rowSpan={2}>{t('Volume (Mbytes)')}</th>
               </tr>
               <tr>
                 {/* FIX351.2.1.7 Column 'View'. */}
-                <th>View</th>
+                <th>{t('View')}</th>
                 {/* FIX351.2.1.8 Column 'Rate'. */}
-                <th>Rate</th>
+                <th>{t('Rate')}</th>
                 {/* FIX351.2.1.9 Column 'Chg layout'. */}
-                <th>Chg layout</th>
+                <th>{t('Chg layout')}</th>
                 {/* FIX351.2.1.2 [ex-'Data Managers'] Column 'Chg data'. */}
-                <th>Chg data</th>
+                <th>{t('Chg data')}</th>
                 {/* FIX351.2.1.5 [ex-'User Managers'] Column 'Chg users'. */}
-                <th>Chg users</th>
+                <th>{t('Chg users')}</th>
                 {/* FIX351.2.1.10 Column 'Chg setup'. */}
-                <th>Chg setup</th>
+                <th>{t('Chg setup')}</th>
               </tr>
             </thead>
             <tbody>
@@ -318,32 +317,32 @@ export default function ProjectsPanel({ onClose }) {
                   </td>
                   <td data-yagu-id="project-viewers">
                     {(p.viewers || []).length === 0
-                      ? <span className="visits-anon">(none)</span>
+                      ? <span className="visits-anon">{t('(none)')}</span>
                       : (p.viewers || []).map((m) => m.name).join(', ')}
                   </td>
                   <td data-yagu-id="project-raters">
                     {(p.raters || []).length === 0
-                      ? <span className="visits-anon">(none)</span>
+                      ? <span className="visits-anon">{t('(none)')}</span>
                       : (p.raters || []).map((m) => m.name).join(', ')}
                   </td>
                   <td data-yagu-id="project-layout-mngrs">
                     {(p.layout_mngrs || []).length === 0
-                      ? <span className="visits-anon">(none)</span>
+                      ? <span className="visits-anon">{t('(none)')}</span>
                       : (p.layout_mngrs || []).map((m) => m.name).join(', ')}
                   </td>
                   <td data-yagu-id="project-data-mngrs">
                     {(p.data_managers || []).length === 0
-                      ? <span className="visits-anon">(none)</span>
+                      ? <span className="visits-anon">{t('(none)')}</span>
                       : (p.data_managers || []).map((m) => m.name).join(', ')}
                   </td>
                   <td data-yagu-id="project-user-managers">
                     {(p.user_managers || []).length === 0
-                      ? <span className="visits-anon">(none)</span>
+                      ? <span className="visits-anon">{t('(none)')}</span>
                       : (p.user_managers || []).map((m) => m.name).join(', ')}
                   </td>
                   <td data-yagu-id="project-setup-mngrs">
                     {(p.setup_mngrs || []).length === 0
-                      ? <span className="visits-anon">(none)</span>
+                      ? <span className="visits-anon">{t('(none)')}</span>
                       : (p.setup_mngrs || []).map((m) => m.name).join(', ')}
                   </td>
                   {/* FIX351.2.1.6 + FIX351.2.1.6.1 <project-img-volume>:
@@ -391,6 +390,8 @@ export default function ProjectsPanel({ onClose }) {
 // non-blank + uniqueness; FIX351.2.1.3 inserts the row. FIX351.2.1.2
 // (removed) — managers are no longer required at create time.
 function AddProjectDialog({ busy, existingNames, users, onCancel, onSubmit }) {
+  // FIX509 i18n
+  const t = useT('352. Project panel');
   const [name, setName] = useState('');
   const [picked, setPicked] = useState(() => new Set());
   const [err, setErr] = useState(null);
@@ -407,9 +408,9 @@ function AddProjectDialog({ busy, existingNames, users, onCancel, onSubmit }) {
   const submit = (e) => {
     e.preventDefault();
     const n = name.trim();
-    if (!n) { setErr('Name is required.'); return; }
+    if (!n) { setErr(t('Name is required.')); return; }
     if (existingNames.has(n.toLowerCase())) {
-      setErr('Project name already in use.');
+      setErr(t('Project name already in use.'));
       return;
     }
     setErr(null);
@@ -424,11 +425,9 @@ function AddProjectDialog({ busy, existingNames, users, onCancel, onSubmit }) {
         onSubmit={submit}
       >
         <header className="visits-header">
-          <h2>Add project</h2>
+          <h2>{t('Add project')}</h2>
         </header>
-        <label>
-          Name
-          <input
+        <label>{t('Name')}<input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -437,11 +436,9 @@ function AddProjectDialog({ busy, existingNames, users, onCancel, onSubmit }) {
           />
         </label>
         <div className="users-add-managers">
-          <span className="users-add-managers-label">Managers</span>
+          <span className="users-add-managers-label">{t('Managers')}</span>
           {users.length === 0 ? (
-            <div className="visits-empty">
-              No user with a password set yet.
-            </div>
+            <div className="visits-empty">{t('No user with a password set yet.')}</div>
           ) : (
             <ul className="managers-picker-list" data-yagu-id="list-users">
               {users.map((u) => (
@@ -461,11 +458,9 @@ function AddProjectDialog({ busy, existingNames, users, onCancel, onSubmit }) {
         </div>
         {err && <div className="visits-err">{err}</div>}
         <div className="users-add-actions">
-          <button type="button" onClick={onCancel} disabled={busy}>
-            Cancel
-          </button>
+          <button type="button" onClick={onCancel} disabled={busy}>{t('Cancel')}</button>
           <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? '…' : 'Ok'}
+            {busy ? '…' : t('Ok')}
           </button>
         </div>
       </form>
@@ -496,6 +491,8 @@ function ProjectPanel({
   onCancel,
   onSubmit,
 }) {
+  // FIX509 i18n
+  const t = useT('352. Project panel');
   const [tab, setTab] = useState('main');
   const [name, setName] = useState(project?.name || '');
   const [isPublic, setIsPublic] = useState(!!project?.is_public);
@@ -617,10 +614,10 @@ function ProjectPanel({
     const target = slugs[selectedSlugIdx];
     if (!target) return;
     if (target.is_official) {
-      setErr('The official slug cannot be deleted.');
+      setErr(t('The official slug cannot be deleted.'));
       return;
     }
-    const ok = window.confirm(`Delete slug "${target.label || '(empty)'}"?`);
+    const ok = window.confirm(t('Delete slug "{label}"?', { label: target.label || t('(empty)') }));
     if (!ok) return;
     setSlugs((prev) => {
       const next = prev.filter((_, i) => i !== selectedSlugIdx);
@@ -652,21 +649,21 @@ function ProjectPanel({
   const submit = async () => {
     const trimmed = name.trim();
     // FIX352.3.10.1 [ex-351.2.3]: non-blank, unique name.
-    if (!trimmed) { setErr('Name is required.'); setTab('main'); return; }
+    if (!trimmed) { setErr(t('Name is required.')); setTab('main'); return; }
     if (existingNames.has(trimmed.toLowerCase())) {
-      setErr('Project name already in use.');
+      setErr(t('Project name already in use.'));
       setTab('main');
       return;
     }
     // Slug sanity: at least one official, no blank labels.
     const hasOfficial = slugs.some((s) => s.is_official);
     if (!hasOfficial) {
-      setErr('One slug must be marked as Official.');
+      setErr(t('One slug must be marked as Official.'));
       setTab('technical');
       return;
     }
     if (slugs.some((s) => !s.label)) {
-      setErr('Slug labels cannot be empty.');
+      setErr(t('Slug labels cannot be empty.'));
       setTab('technical');
       return;
     }
@@ -726,18 +723,14 @@ function ProjectPanel({
             aria-selected={tab === 'main'}
             className={`panel-project-tab ${tab === 'main' ? 'is-active' : ''}`}
             onClick={() => setTab('main')}
-          >
-            Main
-          </button>
+          >{t('Main')}</button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'technical'}
             className={`panel-project-tab ${tab === 'technical' ? 'is-active' : ''}`}
             onClick={() => setTab('technical')}
-          >
-            Technical
-          </button>
+          >{t('Technical')}</button>
         </div>
 
         {/* FIX352: both tabs stay mounted, stacked in one grid cell, so
@@ -745,7 +738,7 @@ function ProjectPanel({
         <div className="panel-project-tabstack">
           <div className={`panel-project-tabpanel${tab === 'main' ? '' : ' is-hidden'}`}>
             <div className="panel-project-row">
-              <span className="panel-project-row-label">Name</span>
+              <span className="panel-project-row-label">{t('Name')}</span>
               <input
                 type="text"
                 data-yagu-id="project-name"
@@ -755,72 +748,72 @@ function ProjectPanel({
               />
             </div>
             <div className="panel-project-row">
-              <span className="panel-project-row-label">Viewers</span>
+              <span className="panel-project-row-label">{t('Viewers')}</span>
               <button
                 type="button"
                 className="panel-project-value"
                 data-yagu-id="project-viewers"
                 onClick={() => setPickerRole('viewer')}
                 disabled={busy}
-                title="Click to edit viewers"
+                title={t('Click to edit viewers')}
               >
                 {namesFor(viewers)}
               </button>
             </div>
             <div className="panel-project-row">
-              <span className="panel-project-row-label">Raters</span>
+              <span className="panel-project-row-label">{t('Raters')}</span>
               <button
                 type="button"
                 className="panel-project-value"
                 data-yagu-id="project-raters"
                 onClick={() => setPickerRole('rater')}
                 disabled={busy}
-                title="Click to edit raters"
+                title={t('Click to edit raters')}
               >
                 {namesFor(raters)}
               </button>
             </div>
             <div className="panel-project-row">
-              <span className="panel-project-row-label">Layout Managers</span>
+              <span className="panel-project-row-label">{t('Layout Managers')}</span>
               <button
                 type="button"
                 className="panel-project-value"
                 data-yagu-id="project-layout-mngrs"
                 onClick={() => setPickerRole('layout')}
                 disabled={busy}
-                title="Click to edit layout managers"
+                title={t('Click to edit layout managers')}
               >
                 {namesFor(layoutMngrs)}
               </button>
             </div>
             <div className="panel-project-row">
-              <span className="panel-project-row-label">Data Managers</span>
+              <span className="panel-project-row-label">{t('Data Managers')}</span>
               <button
                 type="button"
                 className="panel-project-value"
                 data-yagu-id="project-data-mngrs"
                 onClick={() => setPickerRole('data')}
                 disabled={busy}
-                title="Click to edit data managers"
+                title={t('Click to edit data managers')}
               >
                 {namesFor(dataManagers)}
               </button>
             </div>
             <div className="panel-project-row">
-              <span className="panel-project-row-label">Setup Managers</span>
+              <span className="panel-project-row-label">{t('Setup Managers')}</span>
               <button
                 type="button"
                 className="panel-project-value"
                 data-yagu-id="project-setup-mngrs"
                 onClick={() => setPickerRole('setup')}
                 disabled={busy}
-                title="Click to edit setup managers"
+                title={t('Click to edit setup managers')}
               >
                 {namesFor(setupMngrs)}
               </button>
             </div>
             <div className="panel-project-row">
-              <span className="panel-project-row-label">Users Managers</span>
+              <span className="panel-project-row-label">{t('Users Managers')}</span>
               {isAdmin ? (
                 <button
                   type="button"
@@ -828,7 +821,7 @@ function ProjectPanel({
                   data-yagu-id="project-user-managers"
                   onClick={() => setPickerRole('user')}
                   disabled={busy}
-                  title="Click to edit user managers"
+                  title={t('Click to edit user managers')}
                 >
                   {namesFor(userManagers)}
                 </button>
@@ -843,7 +836,7 @@ function ProjectPanel({
               )}
             </div>
             <div className="panel-project-row">
-              <span className="panel-project-row-label">Is public</span>
+              <span className="panel-project-row-label">{t('Is public')}</span>
               <input
                 type="checkbox"
                 data-yagu-id="project-is-public"
@@ -857,14 +850,14 @@ function ProjectPanel({
               className="panel-project-block panel-project-title-block"
               data-yagu-id="project-shared-data"
             >
-              <span className="panel-project-row-label">Shared data in use</span>
+              <span className="panel-project-row-label">{t('Shared data in use')}</span>
               <div className="panel-project-shared-header">
                 <select
                   value={sharedPick}
                   onChange={(e) => setSharedPick(e.target.value)}
                   disabled={busy}
                 >
-                  <option value="">Select…</option>
+                  <option value="">{t('Select…')}</option>
                   {sharedOptions
                     .filter((o) => !sharedData.some((d) => d.id === o.id))
                     .map((o) => (
@@ -876,8 +869,8 @@ function ProjectPanel({
                   className="users-add"
                   onClick={onAddShared}
                   disabled={busy || !sharedPick}
-                  aria-label="Add shared data"
-                  title="Add"
+                  aria-label={t('Add shared data')}
+                  title={t('Add')}
                 >
                   <IconAdd size={20} />
                 </button>
@@ -886,15 +879,15 @@ function ProjectPanel({
                   className="users-remove panel-project-shared-del"
                   onClick={onDelShared}
                   disabled={busy || sharedSelId == null}
-                  aria-label="Remove shared data"
-                  title="Del"
+                  aria-label={t('Remove shared data')}
+                  title={t('Del')}
                 >
                   <IconDelete size={20} />
                 </button>
               </div>
               <table className="panel-project-slugs-table panel-project-shared-table">
                 <thead>
-                  <tr><th>Type</th><th>Label</th></tr>
+                  <tr><th>{t('Type')}</th><th>{t('Label')}</th></tr>
                 </thead>
                 <tbody>
                   {sharedData.map((d) => (
@@ -903,7 +896,7 @@ function ProjectPanel({
                       className={d.id === sharedSelId ? 'selected' : ''}
                       onClick={() => setSharedSelId(d.id)}
                     >
-                      <td>Property</td>
+                      <td>{t('Property')}</td>
                       <td>{d.label}</td>
                     </tr>
                   ))}
@@ -918,35 +911,35 @@ function ProjectPanel({
                 rendered on the project page header (FIX503.2.13 +
                 FIX503.2.20.1) when title_text is non-empty. */}
             <div className="panel-project-block panel-project-title-block">
-              <span className="panel-project-row-label">Title</span>
+              <span className="panel-project-row-label">{t('Title')}</span>
               {/* FIX352.2.7.1.1 + FIX352.2.7.4.1: 1–2-line text
                   editor. Textarea with rows=2 + soft-wrap so the
                   admin can type a 2-line title, but keeps the field
                   visually compact. */}
               <div className="panel-project-row">
-                <span className="panel-project-row-sublabel">Long text</span>
+                <span className="panel-project-row-sublabel">{t('Long text')}</span>
                 <textarea
                   className="panel-project-title-textarea"
                   data-yagu-id="project-title-long-text"
                   rows={2}
                   value={titleLongText}
                   onChange={(e) => setTitleLongText(e.target.value)}
-                  placeholder="(shown on PC viewports)"
+                  placeholder={t('(shown on PC viewports)')}
                 />
               </div>
               <div className="panel-project-row">
-                <span className="panel-project-row-sublabel">Short text</span>
+                <span className="panel-project-row-sublabel">{t('Short text')}</span>
                 <textarea
                   className="panel-project-title-textarea"
                   data-yagu-id="project-title-short-text"
                   rows={2}
                   value={titleShortText}
                   onChange={(e) => setTitleShortText(e.target.value)}
-                  placeholder="(shown on smartphone viewports)"
+                  placeholder={t('(shown on smartphone viewports)')}
                 />
               </div>
               <div className="panel-project-row">
-                <span className="panel-project-row-sublabel">Font size</span>
+                <span className="panel-project-row-sublabel">{t('Font size')}</span>
                 <input
                   type="number"
                   min="1"
@@ -958,7 +951,7 @@ function ProjectPanel({
                 />
               </div>
               <div className="panel-project-row">
-                <span className="panel-project-row-sublabel">Colour</span>
+                <span className="panel-project-row-sublabel">{t('Colour')}</span>
                 <input
                   type="color"
                   data-yagu-id="project-title-colour"
@@ -967,7 +960,7 @@ function ProjectPanel({
                 />
               </div>
               <div className="panel-project-row">
-                <span className="panel-project-row-sublabel">Bold</span>
+                <span className="panel-project-row-sublabel">{t('Bold')}</span>
                 <input
                   type="checkbox"
                   data-yagu-id="project-title-is-bold"
@@ -978,9 +971,7 @@ function ProjectPanel({
             </div>
             {/* FIX352.2.5 <project-front-introduction> — multi-line text. */}
             <div className="panel-project-block">
-              <span className="panel-project-row-label">
-                Introduction for front page
-              </span>
+              <span className="panel-project-row-label">{t('Introduction for front page')}</span>
               <textarea
                 className="panel-project-textarea"
                 data-yagu-id="project-front-introduction"
@@ -991,9 +982,7 @@ function ProjectPanel({
             </div>
             {/* FIX352.2.6 <project-introduction> — multi-line text. */}
             <div className="panel-project-block">
-              <span className="panel-project-row-label">
-                Introduction for project page
-              </span>
+              <span className="panel-project-row-label">{t('Introduction for project page')}</span>
               <textarea
                 className="panel-project-textarea"
                 data-yagu-id="project-introduction"
@@ -1009,15 +998,15 @@ function ProjectPanel({
                 FIX352.2.11/12: red × delete + green + add buttons. */}
             <div className="panel-project-block">
               <div className="panel-project-slugs-header">
-                <span className="panel-project-row-label">List of slugs</span>
+                <span className="panel-project-row-label">{t('List of slugs')}</span>
                 <button
                   type="button"
                   className="users-remove"
                   data-yagu-id="button-delete-slug"
                   onClick={onDeleteSlug}
                   disabled={busy || slugs.length === 0}
-                  aria-label="Delete slug"
-                  title="Delete selected slug"
+                  aria-label={t('Delete slug')}
+                  title={t('Delete selected slug')}
                 >
                   <IconDelete size={20} />
                 </button>
@@ -1027,8 +1016,8 @@ function ProjectPanel({
                   data-yagu-id="button-add-slug"
                   onClick={onAddSlug}
                   disabled={busy}
-                  aria-label="Add slug"
-                  title="Add slug"
+                  aria-label={t('Add slug')}
+                  title={t('Add slug')}
                 >
                   <IconAdd size={20} />
                 </button>
@@ -1036,9 +1025,9 @@ function ProjectPanel({
               <table className="panel-project-slugs-table" data-yagu-id="project-slugs">
                 <thead>
                   <tr>
-                    <th>Slug</th>
-                    <th>Official</th>
-                    <th>Active</th>
+                    <th>{t('Slug')}</th>
+                    <th>{t('Official')}</th>
+                    <th>{t('Active')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1072,9 +1061,9 @@ function ProjectPanel({
                               setSelectedSlugIdx(i);
                               setEditingSlugIdx(i);
                             }}
-                            title="Click to edit slug"
+                            title={t('Click to edit slug')}
                           >
-                            {s.label || <em className="visits-anon">(empty)</em>}
+                            {s.label || <em className="visits-anon">{t('(empty)')}</em>}
                           </button>
                         )}
                       </td>
@@ -1106,7 +1095,7 @@ function ProjectPanel({
               </table>
             </div>
             <div className="panel-project-row">
-              <span className="panel-project-row-label">Image volume (MB)</span>
+              <span className="panel-project-row-label">{t('Image volume (MB)')}</span>
               <span
                 className="panel-project-value panel-project-value-readonly"
                 data-yagu-id="project-img-volume"
@@ -1120,26 +1109,24 @@ function ProjectPanel({
         {err && <div className="visits-err">{err}</div>}
         <div className="panel-project-actions">
           {/* FIX352.3.10 Cancel / Save. */}
-          <button type="button" onClick={onCancel} disabled={busy}>
-            Cancel
-          </button>
+          <button type="button" onClick={onCancel} disabled={busy}>{t('Cancel')}</button>
           <button
             type="button"
             className="btn-primary"
             onClick={submit}
             disabled={busy}
           >
-            {busy ? '…' : 'Save'}
+            {busy ? '…' : t('Save')}
           </button>
         </div>
         {pickerRole && (() => {
           const ROLE_PICKERS = {
-            viewer: { title: 'Viewers', selected: viewers, set: setViewers },
-            rater: { title: 'Raters', selected: raters, set: setRaters },
-            layout: { title: 'Layout Managers', selected: layoutMngrs, set: setLayoutMngrs },
-            data: { title: 'Data Managers', selected: dataManagers, set: setDataManagers },
-            user: { title: 'Users Managers', selected: userManagers, set: setUserManagers },
-            setup: { title: 'Setup Managers', selected: setupMngrs, set: setSetupMngrs },
+            viewer: { title: t('Viewers'), selected: viewers, set: setViewers },
+            rater: { title: t('Raters'), selected: raters, set: setRaters },
+            layout: { title: t('Layout Managers'), selected: layoutMngrs, set: setLayoutMngrs },
+            data: { title: t('Data Managers'), selected: dataManagers, set: setDataManagers },
+            user: { title: t('Users Managers'), selected: userManagers, set: setUserManagers },
+            setup: { title: t('Setup Managers'), selected: setupMngrs, set: setSetupMngrs },
           };
           const { title, selected, set } = ROLE_PICKERS[pickerRole];
           return (
@@ -1165,6 +1152,8 @@ function ProjectPanel({
 // commits the new selection back to the parent panel as draft state
 // (the actual save happens when the panel's Save button is clicked).
 function ManagerPicker({ title, candidates, selectedIds, onCancel, onApply }) {
+  // FIX509 i18n
+  const t = useT('352. Project panel');
   const [picked, setPicked] = useState(() => new Set(selectedIds));
   const toggle = (id) => {
     setPicked((prev) => {
@@ -1184,9 +1173,7 @@ function ManagerPicker({ title, candidates, selectedIds, onCancel, onApply }) {
           <h2>{title}</h2>
         </header>
         {candidates.length === 0 ? (
-          <div className="visits-empty">
-            No candidate — add the user via the Users panel first.
-          </div>
+          <div className="visits-empty">{t('No candidate — add the user via the Users panel first.')}</div>
         ) : (
           <ul className="managers-picker-list" data-yagu-id="list-users">
             {candidates.map((u) => (
@@ -1204,14 +1191,12 @@ function ManagerPicker({ title, candidates, selectedIds, onCancel, onApply }) {
           </ul>
         )}
         <div className="users-add-actions">
-          <button type="button" onClick={onCancel}>Cancel</button>
+          <button type="button" onClick={onCancel}>{t('Cancel')}</button>
           <button
             type="button"
             className="btn-primary"
             onClick={() => onApply(picked)}
-          >
-            Done
-          </button>
+          >{t('Done')}</button>
         </div>
       </div>
     </div>

@@ -5,6 +5,8 @@
 
 import { fetchGsheetTitle, listSharedProperties } from '../data/backend.js';
 
+import { tr } from '../i18n/i18n.jsx';
+
 // ---------- URL + fetch ----------
 
 export function parseGsheetUrl(url) {
@@ -45,11 +47,8 @@ async function fetchExportCsv(sheetId, gid) {
 export async function fetchMainCsv(sheetId, gid) {
   const text = await fetchExportCsv(sheetId, gid);
   if (text == null) {
-    throw new Error(
-      'Could not fetch the main sheet. Make sure the sheet is shared as ' +
-      '"Anyone with the link can view" and the URL points to the tab you ' +
-      'want to import.',
-    );
+    throw new Error(tr('370. Gsheet import',
+      'Could not fetch the main sheet. Make sure the sheet is shared as "Anyone with the link can view" and the URL points to the tab you want to import.'));
   }
   return text;
 }
@@ -125,7 +124,7 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
   const errors = [];
   const mainRows = parseCsv(mainCsv);
   if (mainRows.length === 0) {
-    return { errors: ['The main sheet is empty.'] };
+    return { errors: [tr('370. Gsheet import', 'The main sheet is empty.')] };
   }
   const headers = (mainRows[0] || []).map((h) => (h ?? '').trim());
   const dataRows = mainRows.slice(1);
@@ -145,7 +144,7 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
   }
   const folderColIdx = keyColLabel ? headers.indexOf(keyColLabel) : -1;
   if (keyColLabel && folderColIdx < 0) {
-    errors.push(`A '${keyColLabel}' column is mandatory in the main sheet.`);
+    errors.push(tr('370. Gsheet import', 'A \'{keyColLabel}\' column is mandatory in the main sheet.', { keyColLabel }));
   }
   // FIX370.2.1.7 (updated) — <setup-import-chg-ref-col> (FIX513.2.1): the
   // admin-typed name of the optional rename-command column (was the
@@ -160,7 +159,7 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
     for (const h of headers) {
       if (!h) continue;
       if (seen.has(h)) {
-        errors.push(`Duplicate column header "${h}".`);
+        errors.push(tr('370. Gsheet import', 'Duplicate column header "{h}".', { h }));
       } else {
         seen.add(h);
       }
@@ -193,13 +192,13 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
       }
       const name = (row[folderColIdx] ?? '').trim();
       if (!name) {
-        errors.push(`Row ${i + 2} has a blank '#' value.`);
+        errors.push(tr('370. Gsheet import', 'Row {row} has a blank \'#\' value.', { row: i + 2 }));
         rowFolderNames.push(null);
         return;
       }
       if (seen.has(name)) {
         errors.push(
-          `'#' value "${name}" appears on rows ${seen.get(name) + 2} and ${i + 2}.`,
+          tr('370. Gsheet import', '\'#\' value "{name}" appears on rows {row1} and {row2}.', { name, row1: seen.get(name) + 2, row2: i + 2 }),
         );
         rowFolderNames.push(null);
         return;
@@ -243,7 +242,7 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
       const id = idStr === '' ? null : Number(idStr);
       // FIX370.1.2.1.1 — property id must be an integer when given.
       if (idStr !== '' && !Number.isInteger(id)) {
-        errors.push(`Setup sheet: row ${i + 1} has a non-integer id "${idStr}".`);
+        errors.push(tr('370. Gsheet import', 'Setup sheet: row {row} has a non-integer id "{idStr}".', { row: i + 1, idStr }));
         continue;
       }
       setupEntries.push({ label, id, main, shortLabel });
@@ -270,7 +269,7 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
     // FIX370.2.2.2 — all ids in setup must exist in the project.
     for (const e of setupEntries) {
       if (e.id != null && !propById.has(e.id)) {
-        errors.push(`Setup sheet references unknown property id ${e.id}.`);
+        errors.push(tr('370. Gsheet import', 'Setup sheet references unknown property id {id}.', { id: e.id }));
       }
     }
     // FIX370.2.2.3 — a setup entry with no id means "new property"; its
@@ -278,7 +277,7 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
     for (const e of setupEntries) {
       if (e.id == null && propByLabel.has(e.label)) {
         errors.push(
-          `Property "${e.label}" cannot be declared as new — it already exists.`,
+          tr('370. Gsheet import', 'Property "{label}" cannot be declared as new — it already exists.', { label: e.label }),
         );
       }
     }
@@ -289,7 +288,15 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
       const byName = propByLabel.get(e.label);
       if (byName && byName.id !== e.id) {
         errors.push(
-          `Property "${e.label}" already exists with id ${byName.id}, not id ${e.id}.`,
+          tr(
+            '370. Gsheet import',
+            'Property "{label}" already exists with id {id}, not id {id2}.',
+            {
+              label: e.label,
+              id: byName.id,
+              id2: e.id
+            }
+          ),
         );
       }
     }
@@ -305,7 +312,7 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
       if (matches.length === 0) continue; // unlisted → skip silently
       if (matches.length > 1) {
         errors.push(
-          `Main-sheet column "${col.label}" matches ${matches.length} setup rows.`,
+          tr('370. Gsheet import', 'Main-sheet column "{label}" matches {count} setup rows.', { label: col.label, count: matches.length }),
         );
         continue;
       }
@@ -375,8 +382,9 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
       });
       for (const [v, rows] of badRows) {
         errors.push(
-          `Column "${header}": "${v}" is not a value of shared property "${sp.name}" ` +
-          `(row${rows.length > 1 ? 's' : ''} ${rows.join(', ')}).`,
+          (rows.length > 1
+            ? tr('370. Gsheet import', 'Column "{header}": "{v}" is not a value of shared property "{name}" (rows {rows}).', { header, v, name: sp.name, rows: rows.join(', ') })
+            : tr('370. Gsheet import', 'Column "{header}": "{v}" is not a value of shared property "{name}" (row {rows}).', { header, v, name: sp.name, rows: rows.join(', ') })),
         );
       }
     }
@@ -451,8 +459,7 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
       // that value instead of its '#'.
       if (isNew && newRefRaw) {
         errors.push(
-          `Row ${i + 2}: '${chgRefColName}' is set ("${newRefRaw}") but '${name}' is a new item -- ` +
-          `'${chgRefColName}' can only rename an existing item.`,
+          tr('370. Gsheet import', "Row {row}: '{chgRefColName}' is set (\"{newRefRaw}\") but '{name}' is a new item -- '{chgRefColName}' can only rename an existing item.", { row: i + 2, chgRefColName, newRefRaw, name }),
         );
       }
       // FIX370.2.1.7.3: an existing item's row may still be renamed via
@@ -462,7 +469,12 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
       effectiveNames.push(effectiveName);
       if (seenEffective.has(effectiveName)) {
         errors.push(
-          `Rows ${seenEffective.get(effectiveName) + 2} and ${i + 2} both resolve to item '${effectiveName}'.`,
+          tr(
+            '370. Gsheet import',
+            'Rows {row1} and {row2} both resolve to item \'{effectiveName}\'.', { row1: seenEffective.get(effectiveName) + 2, row2: i + 2,
+              effectiveName
+            }
+          ),
         );
       } else {
         seenEffective.set(effectiveName, i);
@@ -647,7 +659,7 @@ export function buildPlan({ mainCsv, setupCsv, project, sharedProperties = [] })
 export async function planFromUrl(url, project) {
   const parsed = parseGsheetUrl(url);
   if (!parsed) {
-    return { errors: ['The URL does not look like a Google Sheets link.'] };
+    return { errors: [tr('370. Gsheet import', 'The URL does not look like a Google Sheets link.')] };
   }
   const mainCsv = await fetchMainCsv(parsed.sheetId, parsed.gid);
   const setupCsv = await fetchSetupCsv(parsed.sheetId);
@@ -674,7 +686,9 @@ export async function planFromUrl(url, project) {
     // best-effort — folds into the mismatch error below
   }
   if (!title || title.trim().toLowerCase() !== expectedTitle.toLowerCase()) {
-    const titleError = `The gsheet must be named "${expectedTitle}" (found ${title ? `"${title}"` : 'nothing readable'}).`;
+    const titleError = title
+      ? tr('370. Gsheet import', 'The gsheet must be named "{expectedTitle}" (found "{title}").', { expectedTitle, title })
+      : tr('370. Gsheet import', 'The gsheet must be named "{expectedTitle}" (found nothing readable).', { expectedTitle });
     return { errors: [...(result.errors || []), titleError] };
   }
   return result;

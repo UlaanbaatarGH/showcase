@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { tr } from '../i18n/i18n.jsx';
+
 // FIX520.2 / FIX524.4.10: canvas-based viewer that honors image.rotation
 // and image.crop (both set non-destructively via PATCH /api/images/:id).
 //
@@ -289,7 +291,7 @@ function loadImageEl(url) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Could not load image'));
+    img.onerror = () => reject(new Error(tr('525. Image viewer panel/Image', 'Could not load image')));
     img.src = url;
   });
 }
@@ -298,6 +300,6 @@ export async function bakeRotatedCropToBlob(url, rotation, crop) {
   const img = await loadImageEl(url);
   const canvas = bakeRotatedCrop(img, rotation, crop);
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not encode image'))), 'image/jpeg', 0.9);
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(tr('525. Image viewer panel/Image', 'Could not encode image')))), 'image/jpeg', 0.9);
   });
 }

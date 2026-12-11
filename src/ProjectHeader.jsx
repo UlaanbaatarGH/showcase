@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconHome, IconSignOut } from './Icons.jsx';
 import { useAuth } from './AuthContext.jsx';
+import { useT } from './i18n/i18n.jsx';
 
 // FIX503.2.1/.2.2 + FIX701.2.1/.2.2 + FIX503.2.10 / FIX701.2.3
 // <menu-view>: the LEFT-aligned header elements shared by
@@ -23,6 +24,8 @@ export function ProjectHeaderLeft({
   projectName, onNavigateHome, currentView, onSwitchView, ratingEnabled, isRegisteredRater,
   showAs, onShowAsChange,
 }) {
+  // FIX509 i18n
+  const t = useT('503. Catalogue header panel');
   const { profile } = useAuth();
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const viewMenuRef = useRef(null);
@@ -47,14 +50,14 @@ export function ProjectHeaderLeft({
         className="sc-icon-btn"
         data-yagu-id="button-home"
         onClick={onNavigateHome}
-        aria-label="Home"
-        title="Home"
+        aria-label={t('Home')}
+        title={t('Home')}
       >
         <IconHome size={22} />
       </button>
       {/* FIX503.2.2 + .2.2.0 / FIX701.2.2 + .2.2.0 <label-project-name>. */}
       <h1 className="sc-project-title" data-yagu-id="label-project-name">
-        {projectName ?? 'Showcase'}
+        {projectName ?? t('Showcase')}
       </h1>
       {/* FIX503.2.10 + .2.10.0 + .2.10.2 / FIX701.2.3 + .2.3.0 <menu-view>:
           switch between <view-catalogue> (FIX503.3.6) and
@@ -74,9 +77,7 @@ export function ProjectHeaderLeft({
             onClick={() => setViewMenuOpen((v) => !v)}
             aria-haspopup="menu"
             aria-expanded={viewMenuOpen}
-          >
-            View ▾
-          </button>
+          >{t('View ▾')}</button>
           {viewMenuOpen && (
             <ul className="sc-menu-items" role="menu">
               <li>
@@ -87,8 +88,7 @@ export function ProjectHeaderLeft({
                   data-yagu-id="menu-view-catalogue"
                   onClick={() => { setViewMenuOpen(false); onSwitchView('catalogue'); }}
                 >
-                  {currentView === 'catalogue' ? '✓ ' : ''}Catalogue
-                </button>
+                  {currentView === 'catalogue' ? '✓ ' : ''}{t('Catalogue')}</button>
               </li>
               <li>
                 {/* FIX503.2.10.2.2 + FIX503.3.7 <menu-view-my-ratings>. */}
@@ -98,8 +98,7 @@ export function ProjectHeaderLeft({
                   data-yagu-id="menu-view-my-ratings"
                   onClick={() => { setViewMenuOpen(false); onSwitchView('my-ratings'); }}
                 >
-                  {currentView === 'my-ratings' ? '✓ ' : ''}My ratings
-                </button>
+                  {currentView === 'my-ratings' ? '✓ ' : ''}{t('My ratings')}</button>
               </li>
             </ul>
           )}
@@ -120,6 +119,8 @@ export function ProjectHeaderLeft({
 // FIX503.2.11 is part of the Catalogue view generally, not specific to the
 // online header it happened to live inside.
 export function ShowAsSelector({ showAs, onShowAsChange }) {
+  // FIX509 i18n
+  const t = useT('503. Catalogue header panel');
   return (
     <div className="sc-show-as-selector" data-yagu-id="select-catalogue-show-as">
       <label>
@@ -128,18 +129,14 @@ export function ShowAsSelector({ showAs, onShowAsChange }) {
           name="catalogue-show-as"
           checked={showAs === 'gallery'}
           onChange={() => onShowAsChange('gallery')}
-        />
-        Gallery list
-      </label>
+        />{t('Gallery list')}</label>
       <label>
         <input
           type="radio"
           name="catalogue-show-as"
           checked={showAs === 'list'}
           onChange={() => onShowAsChange('list')}
-        />
-        Item list
-      </label>
+        />{t('Item list')}</label>
     </div>
   );
 }
@@ -149,6 +146,8 @@ export function ShowAsSelector({ showAs, onShowAsChange }) {
 // above. Reads profile/signOut itself (AuthContext) so callers don't
 // need to thread them through as props.
 export function ProjectHeaderRight() {
+  // FIX509 i18n
+  const t = useT('503. Catalogue header panel');
   const { profile, signOut } = useAuth();
   if (!profile) return null;
   return (
@@ -162,8 +161,8 @@ export function ProjectHeaderRight() {
         className="sc-icon-btn"
         data-yagu-id="button-sign-out"
         onClick={signOut}
-        aria-label="Sign out"
-        title="Sign out"
+        aria-label={t('Sign out')}
+        title={t('Sign out')}
       >
         <IconSignOut size={22} />
       </button>

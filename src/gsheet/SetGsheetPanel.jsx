@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { parseGsheetUrl } from './gsheetImport.js';
 import CreateGsheetPanel from './CreateGsheetPanel.jsx';
+import { useT } from '../i18n/i18n.jsx';
 
 // FIX377 <panel-set-gsheet>: opened by <cmd-set-properties-gsheet>
 // (FIX376.1, updated from the old plain Title/Message popup). Lets the
@@ -11,6 +12,8 @@ import CreateGsheetPanel from './CreateGsheetPanel.jsx';
 // onDone this panel's own Done button uses, so the caller only needs
 // one save path.
 export default function SetGsheetPanel({ initialUrl, project, onCancel, onDone }) {
+  // FIX509 i18n
+  const t = useT('377. Properties gsheet setting panel');
   const [url, setUrl] = useState(initialUrl || '');
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -23,9 +26,9 @@ export default function SetGsheetPanel({ initialUrl, project, onCancel, onDone }
           onMouseDown={(e) => e.stopPropagation()}
         >
           <div className="gsheet-stage">
-            <h2>Set the project's Google sheet</h2>
+            <h2>{t('Set the project\'s Google sheet')}</h2>
             <label className="setup-inline-row">
-              <span>Gsheet url</span>
+              <span>{t('Gsheet url')}</span>
               <input
                 type="text"
                 data-yagu-id="input-set-gsheet-url"
@@ -37,11 +40,9 @@ export default function SetGsheetPanel({ initialUrl, project, onCancel, onDone }
             </label>
             <div className="gsheet-actions gsheet-actions-split">
               {/* FIX377.3.1 */}
-              <button type="button" data-yagu-id="cmd-create-gsheet" onClick={() => setCreateOpen(true)}>
-                Create new sheet
-              </button>
+              <button type="button" data-yagu-id="cmd-create-gsheet" onClick={() => setCreateOpen(true)}>{t('Create new sheet')}</button>
               <div className="gsheet-actions-right">
-                <button type="button" className="btn-cancel" onClick={onCancel}>Cancel</button>
+                <button type="button" className="btn-cancel" onClick={onCancel}>{t('Cancel')}</button>
                 {/* FIX377.3.2: enabled only once a syntactically valid url is entered. */}
                 <button
                   type="button"
@@ -49,9 +50,7 @@ export default function SetGsheetPanel({ initialUrl, project, onCancel, onDone }
                   data-yagu-id="cmd-set-gsheet-done"
                   onClick={() => onDone(url.trim())}
                   disabled={!parseGsheetUrl(url.trim())}
-                >
-                  Done
-                </button>
+                >{t('Done')}</button>
               </div>
             </div>
           </div>

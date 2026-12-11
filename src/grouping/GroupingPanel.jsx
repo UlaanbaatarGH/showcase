@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { saveSetup } from '../data/backend.js';
 import { normalizeGroups, freshGroupId } from './groups.js';
 import { IconAdd, IconDelete } from '../Icons.jsx';
+import { useT } from '../i18n/i18n.jsx';
 
 // FIX373 <panel-item-grouping-setup>: Item Grouping setup panel.
 //
@@ -16,6 +17,8 @@ import { IconAdd, IconDelete } from '../Icons.jsx';
 // FIX373.2.1.4.1 ticking Default on a row clears it on all others.
 // FIX373.2.1.1.1 Grouping Names must be unique.
 export default function GroupingPanel({ projectId, properties, viewSetup, onCancel, onSave }) {
+  // FIX509 i18n
+  const t = useT('374. Item grouping panel');
   const initial = useMemo(
     () => normalizeGroups(viewSetup?.showcase?.groups, properties),
     [viewSetup, properties],
@@ -31,7 +34,7 @@ export default function GroupingPanel({ projectId, properties, viewSetup, onCanc
   const propOptions = useMemo(() => {
     // FIX373.5.1 (Topic 6, User's basket): 'My rating' is the logged-in
     // user's own rating — same derived-pseudo-property pattern as 'Img'.
-    const opts = [{ value: 'img', label: 'Img' }, { value: 'rating', label: 'My rating' }];
+    const opts = [{ value: 'img', label: t('Img') }, { value: 'rating', label: t('My rating') }];
     for (const p of properties ?? []) {
       opts.push({ value: p.id, label: p.label });
     }
@@ -75,8 +78,8 @@ export default function GroupingPanel({ projectId, properties, viewSetup, onCanc
     const seen = new Map();
     for (const r of rows) {
       const n = (r.name ?? '').trim();
-      if (!n) { setError('Each grouping must have a name'); return; }
-      if (seen.has(n)) { setError(`Duplicate grouping name: "${n}"`); return; }
+      if (!n) { setError(t('Each grouping must have a name')); return; }
+      if (seen.has(n)) { setError(t('Duplicate grouping name: "{name}"', { name: n })); return; }
       seen.set(n, true);
     }
     setSaving(true);
@@ -123,7 +126,7 @@ export default function GroupingPanel({ projectId, properties, viewSetup, onCanc
         onClick={(e) => e.stopPropagation()}
       >
         <header className="setup-header">
-          <h2>Grouping</h2>
+          <h2>{t('Grouping')}</h2>
         </header>
         <div className="setup-body">
           <section className="setup-section">
@@ -133,8 +136,8 @@ export default function GroupingPanel({ projectId, properties, viewSetup, onCanc
                 className="users-add"
                 data-yagu-id="button-add-grouping"
                 onClick={addRow}
-                aria-label="Add grouping"
-                title="Add grouping"
+                aria-label={t('Add grouping')}
+                title={t('Add grouping')}
               >
                 <IconAdd size={20} />
               </button>
@@ -144,8 +147,8 @@ export default function GroupingPanel({ projectId, properties, viewSetup, onCanc
                 data-yagu-id="button-remove-grouping"
                 onClick={removeRow}
                 disabled={!selectedId || rows.length === 0}
-                aria-label="Remove grouping"
-                title="Remove grouping"
+                aria-label={t('Remove grouping')}
+                title={t('Remove grouping')}
               >
                 <IconDelete size={20} />
               </button>
@@ -153,18 +156,16 @@ export default function GroupingPanel({ projectId, properties, viewSetup, onCanc
             <table className="setup-items">
               <thead>
                 <tr>
-                  <th>Grouping Name</th>
-                  <th>Property</th>
-                  <th style={{ width: '9rem' }}>Group segment</th>
-                  <th style={{ width: '4rem', textAlign: 'center' }}>Default</th>
+                  <th>{t('Grouping Name')}</th>
+                  <th>{t('Property')}</th>
+                  <th style={{ width: '9rem' }}>{t('Group segment')}</th>
+                  <th style={{ width: '4rem', textAlign: 'center' }}>{t('Default')}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="setup-empty">
-                      No groupings yet. Click “+ Add” to create one.
-                    </td>
+                    <td colSpan={4} className="setup-empty">{t('No groupings yet. Click “+ Add” to create one.')}</td>
                   </tr>
                 )}
                 {rows.map((r) => (
@@ -227,16 +228,14 @@ export default function GroupingPanel({ projectId, properties, viewSetup, onCanc
         </div>
         {error && <div className="setup-error">{error}</div>}
         <footer className="setup-footer">
-          <button type="button" onClick={onCancel} disabled={saving}>
-            Cancel
-          </button>
+          <button type="button" onClick={onCancel} disabled={saving}>{t('Cancel')}</button>
           <button
             type="button"
             className="primary"
             onClick={handleSave}
             disabled={saving}
           >
-            {saving ? 'Saving…' : 'OK'}
+            {saving ? t('Saving…') : t('OK')}
           </button>
         </footer>
       </div>

@@ -8,6 +8,8 @@ import { deleteFolderImage, updateFolderImage, signUpload, confirmImage, getFold
 import { zoomFactor } from '../zoom.js';
 import { bakeRotatedCropToBlob } from './ShowcaseImageCanvas.jsx';
 
+import { tr } from '../i18n/i18n.jsx';
+
 // Temporary perf tracing (2026-08-07) -- pinpointing where publish time goes
 // for a slow publish report. Remove once the actual bottleneck is found.
 const trace = (label, t0) => console.log(`[publish] ${label}: ${(performance.now() - t0).toFixed(0)}ms`);
@@ -105,7 +107,7 @@ export async function publishItemImages({ projectId, itemName, folderId, images,
         body: uploadBlob,
       });
       trace(`${im.filename} PUT upload (${uploadBlob.size} bytes)`, t);
-      if (!putRes.ok) throw new Error(`Upload failed (${putRes.status}) for ${im.filename}`);
+      if (!putRes.ok) throw new Error(tr('652. Publish', 'Upload failed ({status}) for {filename}', { status: putRes.status, filename: im.filename }));
       t = performance.now();
       const dims = await measureDims(bakedUrl || im.url);
       trace(`${im.filename} measureDims`, t);

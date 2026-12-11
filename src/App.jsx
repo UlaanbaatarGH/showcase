@@ -3,7 +3,7 @@ import HomeView from './HomeView.jsx';
 import CatalogueView from './CatalogueView.jsx';
 import MyRatingsView from './MyRatingsView.jsx';
 import { AuthProvider, useAuth } from './AuthContext.jsx';
-import { LanguageProvider } from './i18n/i18n.jsx';
+import { LanguageProvider, useT } from './i18n/i18n.jsx';
 import { navigate, parseLocation, projectSlug } from './router.js';
 import { forceLocalMode, checkCloudReachable } from './data/backend.js';
 
@@ -16,6 +16,8 @@ const isLocalApp = import.meta.env.DEV;
 // connection that drops right after this check, is not this popup's
 // concern, just the existing reactive per-call fallback's).
 function LocalStartModePopup({ onChoose }) {
+  // FIX509 i18n
+  const t = useT('400. App home page');
   const [checking, setChecking] = useState(true);
   const [reachable, setReachable] = useState(false);
 
@@ -30,24 +32,22 @@ function LocalStartModePopup({ onChoose }) {
   return (
     <div className="setup-overlay">
       <div className="sc-shrink-box" data-yagu-id="popup-local-start-mode">
-        <h3>Local app start mode</h3>
+        <h3>{t('Local app start mode')}</h3>
         <div className="sc-shrink-actions">
           <button
             type="button"
             data-yagu-id="button-start-online"
             disabled={checking || !reachable}
             onClick={() => onChoose('online')}
-            title={checking ? 'Checking connection…' : (!reachable ? 'No connection to the public DB' : undefined)}
+            title={checking ? t('Checking connection…') : (!reachable ? t('No connection to the public DB') : undefined)}
           >
-            {checking ? 'Checking…' : 'On-line'}
+            {checking ? t('Checking…') : t('On-line')}
           </button>
           <button
             type="button"
             data-yagu-id="button-start-offline"
             onClick={() => onChoose('offline')}
-          >
-            Off-line
-          </button>
+          >{t('Off-line')}</button>
         </div>
       </div>
     </div>

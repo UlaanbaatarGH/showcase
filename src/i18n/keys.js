@@ -15,21 +15,21 @@
 //     Runtime data placeholders (e.g. `{user}`, `{selected-item1}`)
 //     are visually distinct because they're kebab-case identifiers.
 //
-// Add a new key here whenever you wire `t('...')` somewhere — the
-// Language setup panel reads this list to surface the keys to the
-// admin.
-export const I18N_KEYS = [
-  // FIX420 Contact panel
-  { key: 'Cancel',                    section: '420. Contact panel' },
-  { key: 'Contact',                   section: '420. Contact panel' },
-  { key: 'Email addr for reply',      section: '420. Contact panel' },
-  { key: 'Email is not valid.',       section: '420. Contact panel' },
-  { key: 'Message',                   section: '420. Contact panel' },
-  { key: 'Message is required.',      section: '420. Contact panel' },
-  { key: 'Message sent. Thanks — we will reply to {email}.', section: '420. Contact panel' },
-  { key: 'Send',                      section: '420. Contact panel' },
-  { key: 'Subject',                   section: '420. Contact panel' },
-  { key: 'Subject is required.',      section: '420. Contact panel' },
+// The Language setup panel reads I18N_KEYS to list the keys to translate.
+// Keys passed literally to t()/tr() are collected by
+// `node scripts/i18n-keys.js` into keys.generated.js — rerun it after
+// wiring new labels. MANUAL_KEYS holds the keys the script cannot see:
+// labels passed to t() through a variable, and keys used only by the
+// backend.
+import { GENERATED_KEYS } from './keys.generated.js';
+
+const MANUAL_KEYS = [
+  // FIX370.4.2.11.1 change types (ChangeDetailsPopup, import result check)
+  ...['New item', 'Updated item', 'Deleted item', 'Updated item Ref', 'New property', 'Updated property name']
+    .map((key) => ({ key, section: '370. Gsheet import' })),
+  // FIX413 IP info dialog field labels (VisitsPanel)
+  ...['IP', 'City', 'Region', 'Country', 'Country name', 'Postal', 'Latitude', 'Longitude', 'Timezone', 'ASN', 'Org']
+    .map((key) => ({ key, section: '413. Visits panel/IP address stats tab' })),
 
   // FIX422 Automatic message reply (auto-reply email content).
   // The keys carry their own runtime placeholders ({project-name},
@@ -44,3 +44,11 @@ export const I18N_KEYS = [
   { key: '(This is an automated acknowledgement; please do not reply to this address.)',
     section: '422. Automatic message reply' },
 ];
+
+const seen = new Set();
+export const I18N_KEYS = [...GENERATED_KEYS, ...MANUAL_KEYS].filter((e) => {
+  const id = `${e.section}\u0000${e.key}`;
+  if (seen.has(id)) return false;
+  seen.add(id);
+  return true;
+});

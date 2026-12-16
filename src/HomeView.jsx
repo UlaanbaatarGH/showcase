@@ -26,7 +26,7 @@ import { useT } from './i18n/i18n.jsx';
 // FIX400.4.7 [ex-400.2.1.1] projects ordered as in <panel-project-list>
 // FIX400.4.8 [ex-400.2.1.2] public projects visible to anyone
 // FIX400.4.9 [ex-400.2.1.3] private projects visible to admin/managers
-export default function HomeView({ onOpenProject }) {
+export default function HomeView({ onOpenProject, onOpenMyRatings }) {
   // FIX509 i18n
   const t = useT('400. App home page');
   const { token, profile, signOut, configured, inMaintenance } = useAuth();
@@ -231,6 +231,16 @@ export default function HomeView({ onOpenProject }) {
             {/* FIX400.2.7 {user}: the signed-in user's name, between
                 Admin and Sign in/out. Only visible when signed in. */}
             <span className="home-user">{profile.login_name}</span>
+            {/* SC 261206-1011 + SC 261216-1 [My ratings]: between {user}
+                and Sign in/out; opens My ratings across projects.
+                Same command styling as the others (FIX400.2.10). */}
+            <button
+              type="button"
+              className="sc-menu-trigger"
+              data-yagu-id="button-my-ratings"
+              onClick={onOpenMyRatings}
+              disabled={editing}
+            >{t('My ratings')}</button>
             {/* FIX400.2.3 + FIX400.2.3.0 + FIX400.2.3.1 + FIX400.4.10
                 <button-sign-out>: icon button, only visible when a
                 user has signed in. */}

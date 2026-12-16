@@ -262,6 +262,7 @@ export const GENERATED_KEYS = [
   { key: "Loading…", section: "400. App home page" },
   { key: "Local app start mode", section: "400. App home page" },
   { key: "Local project name:", section: "400. App home page" },
+  { key: "My ratings", section: "400. App home page" },
   { key: "No connection to the public database — showing local projects only.", section: "400. App home page" },
   { key: "No connection to the public DB", section: "400. App home page" },
   { key: "No projects visible yet.", section: "400. App home page" },
@@ -686,8 +687,10 @@ export const GENERATED_KEYS = [
   { key: "Could not encode image", section: "525. Image viewer panel/Image" },
   { key: "Could not load image", section: "525. Image viewer panel/Image" },
   { key: "Upload failed ({status}) for {filename}", section: "652. Publish" },
+  { key: "(no project to rate)", section: "700. My ratings view" },
   { key: "(no ratings yet)", section: "700. My ratings view" },
   { key: "Drag to resize", section: "700. My ratings view" },
   { key: "Loading…", section: "700. My ratings view" },
+  { key: "My ratings", section: "700. My ratings view" },
   { key: "No value", section: "700. My ratings view" },
 ];

@@ -67,6 +67,9 @@ function AppBody() {
   // specific view is a later, still-TBD feature), so switching views
   // never touches history/pushState.
   const [projectView, setProjectView] = useState('catalogue');
+  // SC 261216-1: cross-project My ratings opened from the home page's
+  // [My ratings]; the URL stays on the home page.
+  const [homeMyRatings, setHomeMyRatings] = useState(false);
   // Cached from CatalogueView's own fetch (CatalogueView.jsx's
   // onProjectLoaded) so the header's project name and <menu-view>'s
   // visibility (FIX503.4.5: logged-in + rating-enabled + registered
@@ -78,6 +81,11 @@ function AppBody() {
   const [projectName, setProjectName] = useState(null);
   const [ratingEnabled, setRatingEnabled] = useState(false);
   const [isRegisteredRater, setIsRegisteredRater] = useState(false);
+
+  // Leaving the home page (or signing out) closes the cross-project view.
+  useEffect(() => {
+    if (route.view !== 'home' || !profile) setHomeMyRatings(false);
+  }, [route.view, profile]);
 
   useEffect(() => {
     const onPop = () => setRoute(parseLocation());
@@ -121,9 +129,21 @@ function AppBody() {
     );
   }
 
+  if (route.view === 'home' && homeMyRatings && profile) {
+    return (
+      <MyRatingsView
+        crossProject
+        onNavigateHome={() => setHomeMyRatings(false)}
+        currentView="my-ratings"
+        onSwitchView={() => {}}
+      />
+    );
+  }
+
   if (route.view === 'home') {
     return (
       <HomeView
+        onOpenMyRatings={() => setHomeMyRatings(true)}
         onOpenProject={(p) =>
           // FIX352.3.4: prefer the project's official slug from the
           // server (stable across renames). Fall back to a fresh

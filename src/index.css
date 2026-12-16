@@ -198,6 +198,8 @@ body {
    visual language since FIX702.2.1 says this literally is the 'My
    basket' grouping, just without its group-name header. */
 .sc-ratings-list { flex: 0 0 auto; }
+/* SC 261216-1: cross-project project list, below the rating values. */
+.sc-ratings-list > .sc-ratings-projects { border-top: 1px solid var(--color-border); }
 /* FIX702.2.2.0 <panel-rated-images>: 'checked pattern... squares or
    rectangles... 1 or several image per row... vertical scrollbar' — a
    responsive image grid, cropped to squares. */

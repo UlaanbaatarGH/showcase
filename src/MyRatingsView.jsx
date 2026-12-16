@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { getShowcase, setMyRating } from './data/backend.js';
+import { getShowcase, listProjects, setMyRating } from './data/backend.js';
+import { useAuth } from './AuthContext.jsx';
+import { projectSlug } from './router.js';
 import { ProjectHeaderLeft, ProjectHeaderRight } from './ProjectHeader.jsx';
 import { RATING_ICONS, IconRatingConflict } from './Icons.jsx';
 import ItemDetailsPanel from './ItemDetailsPanel.jsx';
@@ -18,11 +20,23 @@ import { useT } from './i18n/i18n.jsx';
 // immediately from the cached `projectName` prop (see App.jsx) and
 // only the content area shows its own loading state, so switching
 // into this view never bumps Home/name/menu-view/user.
-export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegisteredRater, onNavigateHome, currentView, onSwitchView }) {
+//
+// SC 261216-1 (cross-project My ratings, opened from the home page's
+// [My ratings]): `crossProject` loads every project the user can rate in
+// (rating enabled + rater, or admin -- same gate as <menu-view>,
+// FIX503.4.5) and lists them below the rating values; one or several can
+// be selected (all selected on opening). Rating values are matched across
+// projects by icon, since each project defines its own <table-rating-values>.
+export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegisteredRater, onNavigateHome, currentView, onSwitchView, crossProject = false }) {
   // FIX509 i18n
   const t = useT('700. My ratings view');
-  const [data, setData] = useState(null);
+  const { profile } = useAuth();
+  // One entry per loaded project: { slug, name, data }. Single-project
+  // mode always holds exactly one.
+  const [sets, setSets] = useState(null);
   const [error, setError] = useState(null);
+  // SC 261216-1: slugs of the projects selected in the project list.
+  const [selectedSlugs, setSelectedSlugs] = useState(() => new Set());
   // FIX702.3.1: which rating (by rating_value id, or 'novalue') is
   // currently selected in <panel-ratings-list>. Nothing selected by
   // default — the spec only defines what happens on click, not an
@@ -71,15 +85,43 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
 
   useEffect(() => {
     let cancelled = false;
-    setData(null);
+    setSets(null);
     setError(null);
     setSelectedRatingKey(null);
     setSelectedItemId(null);
-    getShowcase(slug)
-      .then((d) => { if (!cancelled) setData(d); })
+    const load = crossProject
+      // SC 261216-1: every visible project, kept only where the user can
+      // rate (a failing project is skipped rather than failing the view).
+      ? listProjects().then((projects) => Promise.all((projects ?? []).map((p) => {
+          const s = p.official_slug || projectSlug(p.name);
+          return getShowcase(s)
+            .then((d) => ({ slug: s, name: d.project?.name ?? p.name, data: d }))
+            .catch(() => null);
+        }))).then((all) => all.filter((x) => x && x.data.rating_setup?.enabled && (
+          profile?.is_admin || (x.data.rating_setup?.raters ?? []).some((r) => r.user_id === profile?.id)
+        )))
+      : getShowcase(slug).then((d) => [{ slug, name: projectName, data: d }]);
+    load
+      .then((list) => {
+        if (cancelled) return;
+        setSets(list);
+        setSelectedSlugs(new Set(list.map((x) => x.slug)));
+      })
       .catch((e) => { if (!cancelled) setError(e.message || String(e)); });
     return () => { cancelled = true; };
-  }, [slug]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, crossProject, profile?.id]);
+
+  // Patch one item's my_rating_value_id inside whichever project holds it.
+  const patchFolder = (folderId, ratingValueId) => setSets((prev) => (prev ?? []).map((x) => ({
+    ...x,
+    data: {
+      ...x.data,
+      folders: (x.data.folders ?? []).map((f) => (
+        f.id === folderId ? { ...f, my_rating_value_id: ratingValueId } : f
+      )),
+    },
+  })));
 
   // FIX702.3.3 / FIX702.3.3.1: set (ratingValueId) or clear (null, the
   // '0' key) the selected image's rating — same digit-key convention
@@ -98,24 +140,15 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
   //     data only swapped once it lands) picks up the recomputed flag
   //     for every item, not just this one.
   const handleSetRating = (folderId, ratingValueId) => {
-    const prevFolder = (data?.folders ?? []).find((f) => f.id === folderId);
+    const prevFolder = allFolders.find((f) => f.id === folderId);
     const prevRatingValueId = prevFolder?.my_rating_value_id ?? null;
-    setData((prev) => ({
-      ...prev,
-      folders: (prev.folders ?? []).map((f) => (
-        f.id === folderId ? { ...f, my_rating_value_id: ratingValueId } : f
-      )),
-    }));
+    const ownerSlug = prevFolder?._slug;
+    patchFolder(folderId, ratingValueId);
     setMyRating(folderId, ratingValueId)
-      .then(() => getShowcase(slug).then((d) => setData(d)).catch(() => {}))
-      .catch(() => {
-        setData((prev) => ({
-          ...prev,
-          folders: (prev.folders ?? []).map((f) => (
-            f.id === folderId ? { ...f, my_rating_value_id: prevRatingValueId } : f
-          )),
-        }));
-      });
+      .then(() => getShowcase(ownerSlug).then((d) => setSets((prev) => (prev ?? []).map((x) => (
+        x.slug === ownerSlug ? { ...x, data: d } : x
+      )))).catch(() => {}))
+      .catch(() => patchFolder(folderId, prevRatingValueId));
   };
 
   useEffect(() => {
@@ -123,19 +156,21 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
       const ae = document.activeElement;
       const tag = ae?.tagName;
       const editable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae?.isContentEditable;
-      if (editable || !ratingEnabled || selectedItemId == null || !/^[0-9]$/.test(e.key)) return;
+      if (editable || !(crossProject || ratingEnabled) || selectedItemId == null || !/^[0-9]$/.test(e.key)) return;
       e.preventDefault();
       if (e.key === '0') {
         handleSetRating(selectedItemId, null);
       } else {
-        const rv = (data?.rating_setup?.values ?? [])[Number(e.key) - 1];
+        // SC 261216-1: digits follow the selected item's own project values.
+        const owner = (sets ?? []).find((x) => x.slug === selectedItemFolder?._slug);
+        const rv = (owner?.data?.rating_setup?.values ?? [])[Number(e.key) - 1];
         if (rv) handleSetRating(selectedItemId, rv.id);
       }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedItemId, ratingEnabled, data]);
+  }, [selectedItemId, ratingEnabled, sets, crossProject]);
 
   // FIX702.2.1: "It is the Grouping for My Ratings without the Grouping
   // name" — the same auto-managed 'My basket' grouping (FIX373.5.1,
@@ -144,25 +179,48 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
   // own order (not the generic bucketsWithValues() sort-by-label, which
   // would reorder by rating_value id instead of the admin-defined
   // rating order).
-  const folders = data?.folders ?? [];
+  // Every loaded item, tagged with its project; `folders` keeps only the
+  // selected projects' items (single-project mode: always all of them).
+  const loaded = sets ?? [];
+  const allFolders = loaded.flatMap((x) => (x.data.folders ?? []).map((f) => ({ ...f, _slug: x.slug })));
+  const selectedSets = loaded.filter((x) => !crossProject || selectedSlugs.has(x.slug));
+  const folders = allFolders.filter((f) => !crossProject || selectedSlugs.has(f._slug));
+  // Bucket key of a rating value: its id in one project; its icon across
+  // projects (SC 261216-1), as each project has its own value ids.
+  const valueKey = (v) => String(crossProject ? v.icon : v.id);
+  const valueById = new Map(loaded.flatMap((x) => (x.data.rating_setup?.values ?? []).map((v) => [v.id, v])));
+  const folderKey = (f) => {
+    const v = valueById.get(f.my_rating_value_id);
+    return v ? valueKey(v) : null;
+  };
   // FIX702.4.1: listed by *decreasing* index in <table-rating-values> —
   // rating_setup.values already comes back sort_order-ascending (same
   // order the Rating setup tab and CatalogueView's own grouping use), so
-  // this reverses it for display here specifically.
-  const ratingValues = [...(data?.rating_setup?.values ?? [])].reverse();
+  // this reverses it for display here specifically. Across projects, the
+  // values of the selected projects in that order, first occurrence kept.
+  const ratingValues = (() => {
+    const seen = new Map();
+    for (const x of selectedSets) {
+      for (const v of (x.data.rating_setup?.values ?? [])) {
+        if (!seen.has(valueKey(v))) seen.set(valueKey(v), v);
+      }
+    }
+    return [...seen.values()].reverse();
+  })();
   const ratingBuckets = (() => {
     const counts = new Map();
     let noValueCount = 0;
     for (const f of folders) {
-      if (f.my_rating_value_id == null) noValueCount += 1;
-      else counts.set(f.my_rating_value_id, (counts.get(f.my_rating_value_id) || 0) + 1);
+      const k = folderKey(f);
+      if (k == null) noValueCount += 1;
+      else counts.set(k, (counts.get(k) || 0) + 1);
     }
     // FIX702.4.2: every defined rating value is listed even with a 0
     // count (no .filter() here, unlike the 'No value' catch-all below,
     // which isn't one of <table-rating-values>'s own entries and stays
     // hidden when nothing is unrated).
     const list = ratingValues
-      .map((v) => ({ key: String(v.id), ratingValueId: v.id, icon: v.icon, count: counts.get(v.id) || 0 }));
+      .map((v) => ({ key: valueKey(v), ratingValueId: v.id, icon: v.icon, count: counts.get(valueKey(v)) || 0 }));
     if (noValueCount > 0) {
       list.push({ key: 'novalue', ratingValueId: null, icon: null, count: noValueCount, noValue: true });
     }
@@ -174,19 +232,35 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
   // to display otherwise), matching FIX702.2.2.1's "list of images".
   const selectedFolders = selectedRatingKey == null ? [] : folders.filter((f) => (
     selectedRatingKey === 'novalue'
-      ? f.my_rating_value_id == null
-      : String(f.my_rating_value_id) === selectedRatingKey
+      ? folderKey(f) == null
+      : folderKey(f) === selectedRatingKey
   ) && f.main_image_url);
+
+  // SC 261216-1: project list, same pills as the rating values; (n) is
+  // the number of items the user rated in that project.
+  const projectBuckets = crossProject ? loaded.map((x) => ({
+    slug: x.slug,
+    name: x.name,
+    count: (x.data.folders ?? []).filter((f) => f.my_rating_value_id != null).length,
+  })) : [];
+  const toggleProject = (s) => setSelectedSlugs((prev) => {
+    const next = new Set(prev);
+    if (next.has(s)) next.delete(s); else next.add(s);
+    return next;
+  });
 
   // FIX702.2.3 <panel-item-details>: same ItemDetailsPanel.jsx
   // CatalogueView.jsx's Details tab uses (FIX518, extracted out so
   // this is a real reuse, not a duplicate) — view-mode only, no
   // edit-mode props passed since My ratings has no edit affordance.
+  const selectedItemFolder = folders.find((f) => f.id === selectedItemId) ?? null;
+  // Details come from the selected item's own project.
+  const data = (loaded.find((x) => x.slug === selectedItemFolder?._slug) ?? loaded[0])?.data ?? null;
   const properties = data?.properties ?? [];
   const propertiesByLabel = new Map(properties.map((p) => [p.label, p]));
   const deletedPropertyId = data?.view_setup?.item_filters?.deleted_property_id ?? null;
   const folderColumnName = data?.view_setup?.showcase?.folder_column_name || '#';
-  const selectedItemFolder = folders.find((f) => f.id === selectedItemId) ?? null;
+  const detailFolders = allFolders.filter((f) => f._slug === selectedItemFolder?._slug);
 
   return (
     // FIX700.0 <view-my-ratings>: reuses <panel-project-home> (FIX401.0)
@@ -198,12 +272,14 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
           Grouping/Import/Admin/Setup, matching FIX701.2's leaner
           layout diagram. */}
       <div className="sc-topbar" data-yagu-id="panel-my-ratings-header">
+        {/* SC 261216-1: across projects, the title reads My ratings and
+            there is no View menu (it switches views of one project). */}
         <ProjectHeaderLeft
-          projectName={projectName}
+          projectName={crossProject ? t('My ratings') : projectName}
           onNavigateHome={onNavigateHome}
           currentView={currentView}
           onSwitchView={onSwitchView}
-          ratingEnabled={ratingEnabled}
+          ratingEnabled={crossProject ? false : ratingEnabled}
           isRegisteredRater={isRegisteredRater}
         />
         <span className="sc-topbar-spacer" />
@@ -215,8 +291,8 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
           splitter (FIX702.2.10). */}
       <div className="sc-my-ratings-content" data-yagu-id="panel-my-ratings-content" ref={mainRef}>
         {error && <div className="sc-viewer-err">{error}</div>}
-        {!data && !error && <div className="sc-catalogue-loading">{t('Loading…')}</div>}
-        {data && (
+        {!sets && !error && <div className="sc-catalogue-loading">{t('Loading…')}</div>}
+        {sets && (
           <>
             {/* FIX702.2.1 + .2.1.0 + .2.1.1 <panel-ratings-list>: reuses
                 the grouping side-panel's exact pill styling
@@ -245,6 +321,24 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                   <li className="sc-buckets-empty">{t('(no ratings yet)')}</li>
                 )}
               </ul>
+              {/* SC 261216-1: below the rating values, the projects, listed
+                  the same way; click toggles a project in the selection. */}
+              {crossProject && (
+                <ul className="sc-buckets sc-ratings-projects" data-yagu-id="panel-ratings-projects">
+                  {projectBuckets.map((p) => (
+                    <li
+                      key={p.slug}
+                      className={selectedSlugs.has(p.slug) ? 'selected' : ''}
+                      onClick={() => toggleProject(p.slug)}
+                    >
+                      {p.name}{' '}<span className="sc-bucket-count">({p.count})</span>
+                    </li>
+                  ))}
+                  {projectBuckets.length === 0 && (
+                    <li className="sc-buckets-empty">{t('(no project to rate)')}</li>
+                  )}
+                </ul>
+              )}
             </section>
             {/* FIX702.2.2 + .2.2.0 + .2.2.1 + .2.2.2 <panel-rated-images>:
                 first image of every item carrying the selected rating,
@@ -309,7 +403,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
             <section className="sc-viewer sc-my-ratings-details" style={{ width: detailsWidth, flex: '0 0 auto' }}>
               <ItemDetailsPanel
                 folder={selectedItemFolder}
-                folders={folders}
+                folders={detailFolders}
                 properties={properties}
                 propertiesByLabel={propertiesByLabel}
                 deletedPropertyId={deletedPropertyId}

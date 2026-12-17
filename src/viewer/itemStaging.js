@@ -400,6 +400,22 @@ export async function listStagingItems(root, projectName) {
 
 // Fetches a staged image's bytes as a Blob — same Agent route the
 // reconciliation-on-load effect uses.
+// Bug fix (FIX511.2.2 + FIX670): direct Agent URL of a staged file, so an
+// <img> can load it itself (in parallel) without a blob round-trip first.
+export function stagedImageUrl(path) {
+  return `${AGENT_URL}/agent/dir/image?path=${encodeURIComponent(path)}`;
+}
+
+// Bug fix (FIX511.2.2 + FIX670): the staged file of an item's main image
+// (main attr, else first non-deleted line) read from list.txt only; null
+// when that main image is a plain public one (server thumbnail applies).
+export async function stagedMainImagePath(itemDir) {
+  const live = (await readManifestEntries(itemDir)).filter((e) => !e.deleted);
+  const main = live.find((e) => e.attrs?.main === 'true') || live[0];
+  if (!main || !(main.added || main.chged)) return null;
+  return { path: `${itemDir}/${main.filename}`, rotation: main.attrs?.rotation ? Number(main.attrs.rotation) : 0 };
+}
+
 export async function fetchStagedImageBlob(path) {
   const res = await fetch(`${AGENT_URL}/agent/dir/image?path=${encodeURIComponent(path)}`);
   if (!res.ok) return null;

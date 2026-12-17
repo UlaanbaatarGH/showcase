@@ -34,7 +34,7 @@ import { computePropertyValue, parseTrailingValues, valueSetEdge } from './prope
 import { computeImageCaption } from './properties/imgCaption.js';
 import CaptionMarkup, { renderCaptionRuns } from './viewer/CaptionMarkup.jsx';
 import { isAcceptedImage } from './images/importImages.js';
-import { getStagingRoot, getLegacyStagingRoot, migrateLegacyProjectFolder, stagingItemDir, syncStagingFolder, readManifestEntries, sanitizeSegment, createItemStagingFolder, renameItemFolder, clearRenameTag, resolveItemFolderDir, markItemFolderDeleted, clearDeletedTag, rmPath, listStagingItems, readStagedItemImages, imageAttrsFromManifest } from './viewer/itemStaging.js';
+import { getStagingRoot, getLegacyStagingRoot, migrateLegacyProjectFolder, stagingItemDir, syncStagingFolder, readManifestEntries, sanitizeSegment, createItemStagingFolder, renameItemFolder, clearRenameTag, resolveItemFolderDir, markItemFolderDeleted, clearDeletedTag, rmPath, listStagingItems, readStagedItemImages, imageAttrsFromManifest, stagedImageUrl, stagedMainImagePath } from './viewer/itemStaging.js';
 import { useT } from './i18n/i18n.jsx';
 
 // FIX653 <cmd-capture-cam-img>: same local Agent server the (now-relocated)
@@ -387,6 +387,26 @@ export default function CatalogueView({
         // — reuse it here instead of re-deriving from a raw dir listing.
         const staged = await listStagingItems(root, projectName);
         if (staged.length === 0) return; // nothing staged for this project
+        // Bug fix (FIX511.2.2 + FIX670): every staged item's gallery
+        // thumbnail at once -- list.txt only (tiny), all items in
+        // parallel, the <img> loading straight from the Agent -- before
+        // the slow per-item reconciliation below.
+        const thumbs = await Promise.all(staged.map(async (item) => {
+          const folder = folders.find((f) => f.name === (item.flag === 'renamed' ? item.oldRef : item.ref));
+          if (!folder) return null;
+          const main = await stagedMainImagePath(item.dir).catch(() => null);
+          return main ? [folder.id, {
+            main_image_url: stagedImageUrl(main.path), main_image_thumb_url: null, main_rotation: main.rotation,
+          }] : null;
+        }));
+        const thumbById = new Map(thumbs.filter(Boolean));
+        if (cancelled) return;
+        if (thumbById.size > 0) {
+          setData((prev) => (prev ? {
+            ...prev,
+            folders: prev.folders.map((f) => (thumbById.has(f.id) ? { ...f, ...thumbById.get(f.id) } : f)),
+          } : prev));
+        }
         let anyReconciled = false;
         for (const item of staged) {
           if (cancelled) return;
@@ -491,16 +511,6 @@ export default function CatalogueView({
           if (rows.length === 0 || cancelled) continue;
           imagesByFolderRef.current[folder.id] = rows;
           anyReconciled = true;
-          // Bug fix (FIX511.2.2 + FIX670): show this item's staged main
-          // image as its gallery thumbnail right away -- it showed the
-          // black No-image frame until the item was clicked.
-          const thumb = stagedMainThumb(rows);
-          if (thumb) {
-            setData((prev) => (prev ? {
-              ...prev,
-              folders: prev.folders.map((f) => (f.id === folder.id ? { ...f, ...thumb } : f)),
-            } : prev));
-          }
           if (folder.id === selectedFolderIdRef.current) setImages(rows);
         }
         // Every OTHER reconciled item's red styling only lives in the ref

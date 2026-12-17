@@ -535,16 +535,16 @@ body {
   padding: 0.4rem 0;
 }
 
-/* FIX509 <panel-language-setup>: subtab strip (Languages /
+/* SC 261217-2 <panel-languages> (Admin menu): two tabs. FIX509 subtab strip (Languages /
    Translated Labels) + two list shapes that share the full panel
    width. */
-.panel-language-setup .lang-setup-subtabs {
+.languages-panel .lang-setup-subtabs {
   display: flex;
   gap: 0.25rem;
   border-bottom: 1px solid var(--color-border);
   margin: 0.25rem 0 0.4rem;
 }
-.panel-language-setup .lang-setup-subtabs button {
+.languages-panel .lang-setup-subtabs button {
   background: transparent;
   border: 1px solid transparent;
   border-bottom: none;
@@ -556,7 +556,7 @@ body {
   font: inherit;
   font-size: 0.9rem;
 }
-.panel-language-setup .lang-setup-subtabs button.is-active {
+.languages-panel .lang-setup-subtabs button.is-active {
   color: var(--color-text);
   background: var(--color-bg-light);
   border-color: var(--color-border);
@@ -567,7 +567,7 @@ body {
    taller). The labels editor scrolls inside this fixed area when
    the key list grows. The languages tab simply has spare room
    below — that's fine per the user's direction. */
-.panel-language-setup .lang-setup-tabpanel {
+.languages-panel .lang-setup-tabpanel {
   height: 28rem;
   overflow: auto;
 }
@@ -3644,3 +3644,92 @@ body {
   cursor: pointer;
 }
 .shared-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* SC 261217-2 <panel-languages>: Admin menu popup. Sections list on
+   the left, translations on the right; search hits in orange. */
+.languages-panel {
+  width: min(1100px, 100%);
+  max-height: min(90dvh, 820px);
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.25rem 1.25rem;
+}
+.languages-panel .lang-setup-tabpanel { height: 32rem; }
+.lang-labels-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.lang-labels-toolbar select,
+.lang-labels-toolbar .lang-search {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0.25rem 0.45rem;
+}
+.lang-labels-toolbar .lang-search { flex: 1; min-width: 10rem; }
+.lang-search-count {
+  min-width: 4rem;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+.lang-search-nav {
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text);
+  padding: 0.15rem 0.45rem;
+  cursor: pointer;
+}
+.lang-search-nav:disabled { opacity: 0.35; cursor: default; }
+.lang-labels-body {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) 1fr;
+  gap: 0.75rem;
+  height: 32rem;
+  min-height: 0;
+}
+.lang-section-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border-right: 1px solid var(--color-border);
+}
+.lang-section-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.lang-section-list button.selected { background: var(--color-bg-lighter); }
+.lang-section-hits {
+  background: #e67e22;
+  color: #000;
+  border-radius: 999px;
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+}
+.lang-labels-scroll { overflow: auto; min-height: 0; }
+.lang-mark { background: #e67e22; color: #000; border-radius: 2px; }
+.lang-setup-labels-table td.lang-hit input { border-color: #e67e22; }
+.lang-setup-labels-table td.lang-hit-current { background: rgba(230, 126, 34, 0.35); }
+.lang-setup-labels-table td.lang-hit-current input { border-color: #e67e22; border-width: 2px; }
+@media (max-width: 700px) {
+  .lang-labels-body { grid-template-columns: 1fr; height: auto; }
+}

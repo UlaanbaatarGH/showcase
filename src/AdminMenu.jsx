@@ -5,6 +5,7 @@ import ProjectsPanel from './ProjectsPanel.jsx';
 import MessagesPanel from './MessagesPanel.jsx';
 import VersionsPanel from './VersionsPanel.jsx';
 import SharedDataPanel from './SharedDataPanel.jsx';
+import LanguagesPanel from './LanguagesPanel.jsx';
 import { useAuth } from './AuthContext.jsx';
 import { setMaintenanceMode } from './data/backend.js';
 import { useT } from './i18n/i18n.jsx';
@@ -16,7 +17,9 @@ import { useT } from './i18n/i18n.jsx';
 // (FIX415); FIX410.1.1.4 Messages →
 // <panel-message-list> (filtered by projectId when the menu is
 // rendered on a project page); FIX410.1.1.5 Versions →
-// <panel-app-versions>.
+// <panel-app-versions>. SC 261217-2 Languages → <panel-languages>.
+// SC 261206-835 layout: Visits, Users, Projects, Shared data,
+// Messages, Languages, Versions, In maintenance.
 export default function AdminMenu({ className = '', projectId = null }) {
   // FIX509 i18n
   const t = useT('410. Admin menu');
@@ -29,6 +32,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
   const [sharedOpen, setSharedOpen] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
+  const [languagesOpen, setLanguagesOpen] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -98,6 +102,16 @@ export default function AdminMenu({ className = '', projectId = null }) {
               >{t('Messages')}</button>
             </li>
             <li>
+              {/* SC 261217-2 [Languages], between Messages and Versions
+                  (SC 261206-835): opens <panel-languages>. */}
+              <button
+                type="button"
+                role="menuitem"
+                data-yagu-id="menu-option-languages"
+                onClick={() => { setOpen(false); setLanguagesOpen(true); }}
+              >{t('Languages')}</button>
+            </li>
+            <li>
               {/* FIX410.1.1.5 + FIX410.1.1.5.1 <menu-option-versions>:
                   opens <panel-app-versions>. */}
               <button
@@ -138,6 +152,9 @@ export default function AdminMenu({ className = '', projectId = null }) {
           onClose={() => setMessagesOpen(false)}
           projectId={projectId}
         />
+      )}
+      {languagesOpen && (
+        <LanguagesPanel onClose={() => setLanguagesOpen(false)} />
       )}
       {versionsOpen && (
         <VersionsPanel onClose={() => setVersionsOpen(false)} />

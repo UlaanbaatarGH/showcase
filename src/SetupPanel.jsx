@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { saveSetup, listSharedProperties } from './data/backend.js';
-import LanguageSetupPanel from './LanguageSetupPanel.jsx';
 import { IconAdd, IconDelete, IconMoveUp, IconMoveDown, RATING_ICONS } from './Icons.jsx';
 import { computePropertyValue } from './properties/formulas.js';
 import { useT } from './i18n/i18n.jsx';
@@ -56,7 +55,7 @@ export default function SetupPanel({
   //   - 'Properties'     → <tab-properties-setup>      (FIX506)
   //   - 'Image Captions' → <panel-img-caption-setup>   (FIX512 — content still being defined)
   //   - 'Rating'         → <panel-rating-setup>         (FIX507 — content still being defined)
-  //   - 'Language'       → <panel-language-setup>      (FIX509)
+  // SC 261217-2: the Language tab moved to Admin menu > Languages.
   // FIX509 i18n
   const t = useT('505. Setup panel');
   const [activeTab, setActiveTab] = useState('general');
@@ -356,15 +355,6 @@ export default function SetupPanel({
   };
 
   const handleSave = async () => {
-    // FIX509: every label cell on the Language tab autosaves on
-    // blur, so there's nothing for /api/setup to do. Skip the
-    // round-trip and close immediately — keeps the panel snappy
-    // and avoids "Saving…" sticking around if /api/setup happens
-    // to be slow / cold.
-    if (activeTab === 'language') {
-      onSave({});
-      return;
-    }
     setSaving(true);
     setError(null);
     try {
@@ -662,7 +652,8 @@ export default function SetupPanel({
           <h2>{t('Setup')}</h2>
         </header>
         {/* FIX505.2 (updated): tab strip — General / Properties / Import /
-            Image Captions / Rating / Language (FIX505.2.0 updated diagram).
+            Image Captions / Rating (FIX505.2.0 updated diagram; Language
+            moved to Admin menu > Languages per SC 261217-2).
             Tab buttons themselves carry no data-yagu-id (FIX505.2.1.0[removed]
             dropped the one on Properties); the *content* sections do, per
             FIX506.0, FIX507.0, FIX509.0, FIX513.0. FIX505.3.{1..5} are the
@@ -706,12 +697,6 @@ export default function SetupPanel({
             data-yagu-id="tab-rating-setup"
             onClick={() => setActiveTab('rating')}
           >{t('Rating')}</button>
-          <button
-            type="button"
-            className={activeTab === 'language' ? 'active' : ''}
-            data-yagu-id="tab-language-setup"
-            onClick={() => setActiveTab('language')}
-          >{t('Language')}</button>
         </div>
         <div className="setup-body">
           {activeTab === 'general' && (
@@ -1389,9 +1374,6 @@ export default function SetupPanel({
               </label>
             </section>
           )}
-          {/* FIX505.3.5 + FIX509 <panel-language-setup>: provides app
-              labels in different languages. */}
-          {activeTab === 'language' && <LanguageSetupPanel />}
           {activeTab === 'properties' && (
           /* FIX506.0 <tab-properties-setup>: Properties tab content
              (was <panel-file-explorer-view-setup> pre-FIX506.0). */

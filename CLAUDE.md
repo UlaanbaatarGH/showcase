@@ -1,4 +1,17 @@
-# Showcase — Claude operating instructions
+# Development process
+## Spec manager
+SpecFolder app. Server running on port 7110 for dev/
+It delivers spec file as specs/SC-requirements.json
+
+## Workflow
+When the user request is:
+- `review {nnn}`: Read package {nnn} in the spec file and report on it, and finish with the message `{nnn} is reviewed`.
+- `build {nnn}`: Build package {nnn}. When the build succeeds, do these steps in this order:
+  1. If the project uses git, commit.
+  2. End with the exact line `{nnn} is built`.
+- `deliver {nnn}`: Deliver from sanbox to dev/
+
+# Showcase — Claude operating instructions (OLD)
 
 Showcase is built from numbered spec **packages** delivered into `delivery/`. You implement them in `dev/`. The spec is authored elsewhere (the delivery tool) — you never write it.
 

@@ -4702,6 +4702,9 @@ export default function CatalogueView({
         <div className="setup-overlay" onMouseDown={() => { setCrossPublishStage(null); setCrossPublishPlan(null); }}>
           <div className="sc-shrink-box" onMouseDown={(e) => e.stopPropagation()}>
             <h3>{tt('Item publication:')}</h3>
+            {/* Bug fix (FIX670.20.3.1): a long plan pushed Cancel/Confirm
+                off-screen -- the list scrolls, the buttons stay visible. */}
+            <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
             {crossPublishPlan.length === 0 ? (
               <p>{tt('0 new img, 0 chged img, 0 moved img, 0 deleted img')}</p>
             ) : (
@@ -4720,6 +4723,7 @@ export default function CatalogueView({
                 );
               })
             )}
+            </div>
             <div className="sc-shrink-actions">
               <button type="button" onClick={() => { setCrossPublishStage(null); setCrossPublishPlan(null); }}>{tt('Cancel')}</button>
               <button

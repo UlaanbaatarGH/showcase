@@ -387,26 +387,6 @@ export default function CatalogueView({
         // — reuse it here instead of re-deriving from a raw dir listing.
         const staged = await listStagingItems(root, projectName);
         if (staged.length === 0) return; // nothing staged for this project
-        // Bug fix (FIX511.2.2 + FIX670): every staged item's gallery
-        // thumbnail at once -- list.txt only (tiny), all items in
-        // parallel, the <img> loading straight from the Agent -- before
-        // the slow per-item reconciliation below.
-        const thumbs = await Promise.all(staged.map(async (item) => {
-          const folder = folders.find((f) => f.name === (item.flag === 'renamed' ? item.oldRef : item.ref));
-          if (!folder) return null;
-          const main = await stagedMainImagePath(item.dir).catch(() => null);
-          return main ? [folder.id, {
-            main_image_url: stagedImageUrl(main.path), main_image_thumb_url: null, main_rotation: main.rotation,
-          }] : null;
-        }));
-        const thumbById = new Map(thumbs.filter(Boolean));
-        if (cancelled) return;
-        if (thumbById.size > 0) {
-          setData((prev) => (prev ? {
-            ...prev,
-            folders: prev.folders.map((f) => (thumbById.has(f.id) ? { ...f, ...thumbById.get(f.id) } : f)),
-          } : prev));
-        }
         let anyReconciled = false;
         for (const item of staged) {
           if (cancelled) return;
@@ -525,6 +505,51 @@ export default function CatalogueView({
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.project?.id, isLocalApp]);
+
+  // Bug fix (FIX511.2.2 + FIX670): gallery thumbnails of staged items.
+  // The server has no thumbnail for a staged-only main image, so every
+  // folder list it returns (project load, and reloadShowcase after each
+  // camera capture) showed them as black No-image frames. Whenever the
+  // folder list changes and a staged item lacks its local thumbnail, all
+  // list.txt files are read in parallel and each thumbnail points straight
+  // at its staged file on the Agent (the <img> loads them all at once).
+  useEffect(() => {
+    const pid = data?.project?.id;
+    const projectName = data?.project?.name;
+    const folders = data?.folders;
+    if (!isLocalApp || pid == null || projectName == null || !folders) return undefined;
+    const isLocalThumb = (u) => typeof u === 'string' && (u.startsWith('blob:') || u.startsWith(stagedImageUrl('')));
+    let cancelled = false;
+    (async () => {
+      try {
+        const root = await getStagingRoot();
+        const staged = await listStagingItems(root, projectName);
+        const byName = new Map(folders.map((f) => [f.name, f]));
+        const todo = staged.filter((item) => {
+          const f = byName.get(item.flag === 'renamed' ? item.oldRef : item.ref);
+          return f && !isLocalThumb(f.main_image_url);
+        });
+        if (todo.length === 0) return;
+        const pairs = await Promise.all(todo.map(async (item) => {
+          const main = await stagedMainImagePath(item.dir).catch(() => null);
+          return main ? [item.flag === 'renamed' ? item.oldRef : item.ref, {
+            main_image_url: stagedImageUrl(main.path), main_image_thumb_url: null, main_rotation: main.rotation,
+          }] : null;
+        }));
+        const thumbByName = new Map(pairs.filter(Boolean));
+        if (cancelled || thumbByName.size === 0) return;
+        setData((prev) => (prev ? {
+          ...prev,
+          folders: prev.folders.map((f) => (
+            thumbByName.has(f.name) && !isLocalThumb(f.main_image_url) ? { ...f, ...thumbByName.get(f.name) } : f
+          )),
+        } : prev));
+      } catch {
+        // Agent unreachable: thumbnails stay as the server sent them.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [data?.folders, isLocalApp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // FIX658.2.1.1 / FIX657.4 / FIX655.4: pendingRemoval/originalRef/pendingNew
   // are client-only annotations (or, for a new item, the whole local-item-*
@@ -1242,7 +1267,7 @@ export default function CatalogueView({
   // grouping and column definitions.
   const reloadShowcase = () =>
     getShowcase(slug)
-      .then((d) => setData(d))
+      .then((d) => { console.info('[thumbs] item list reloaded from server (reloadShowcase)'); setData(d); })
       .catch((e) => setError(e.message || String(e)));
 
   // FIX376.2 / FIX377.3.2 / FIX378.3.4.11.1: save the url in
@@ -4048,7 +4073,11 @@ export default function CatalogueView({
                       ? {
                           ...prev,
                           folders: prev.folders.map((f) =>
-                            f.id === selectedFolderId
+                            // Bug fix (FIX511.2.2 + FIX670): the editor reports
+                            // null while the item images are still loading (or
+                            // when the item has no public image): never let that
+                            // wipe a staged item thumbnail served by the Agent.
+                            f.id === selectedFolderId && !(url == null && String(f.main_image_url || '').startsWith(stagedImageUrl('')))
                               ? {
                                   ...f,
                                   main_image_url: url,

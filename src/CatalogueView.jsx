@@ -205,6 +205,17 @@ function compareValues(a, b) {
 // (<menu-view> included) sideways. Seeding the header from the cached
 // name (still refetching underneath, unchanged) keeps that cluster
 // pixel-stable across a view switch.
+// Bug fix (FIX511.2.2 + FIX670): gallery thumbnail fields for an item
+// whose main image (is_main, else first non-deleted) is a staged local
+// file; null when the main image is a plain public one (already has a
+// server thumbnail).
+function stagedMainThumb(rows) {
+  const live = (rows || []).filter((r) => !r.deleted);
+  const main = live.find((r) => r.is_main) || live[0];
+  if (!main || !main.localFile) return null;
+  return { main_image_url: main.url, main_image_thumb_url: null, main_rotation: main.rotation || 0 };
+}
+
 export default function CatalogueView({
   slug, initialItemId, onNavigateHome, currentView, onSwitchView,
   initialProjectName, initialRatingEnabled, initialIsRegisteredRater, onProjectLoaded,
@@ -480,6 +491,16 @@ export default function CatalogueView({
           if (rows.length === 0 || cancelled) continue;
           imagesByFolderRef.current[folder.id] = rows;
           anyReconciled = true;
+          // Bug fix (FIX511.2.2 + FIX670): show this item's staged main
+          // image as its gallery thumbnail right away -- it showed the
+          // black No-image frame until the item was clicked.
+          const thumb = stagedMainThumb(rows);
+          if (thumb) {
+            setData((prev) => (prev ? {
+              ...prev,
+              folders: prev.folders.map((f) => (f.id === folder.id ? { ...f, ...thumb } : f)),
+            } : prev));
+          }
           if (folder.id === selectedFolderIdRef.current) setImages(rows);
         }
         // Every OTHER reconciled item's red styling only lives in the ref
@@ -547,6 +568,7 @@ export default function CatalogueView({
           newFolders.push({
             id: localId, name: item.ref,
             is_main: false, sort_order: 0, zoom_factor: null, pendingNew: true,
+            ...(stagedMainThumb(imgs) || {}),
           });
         }
 

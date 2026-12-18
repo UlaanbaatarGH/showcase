@@ -2640,6 +2640,8 @@ export default function CatalogueView({
       // caller qualifies (a project with 9+ rating values loses '9' as a
       // rating shortcut for a Manager, who gets the flag instead; a
       // non-Manager's '9' still falls through to rating as before).
+      // SC 261218-14: '9' toggles the flag on the selected thumbnail.
+      // SC 261218-14a: not while the image editor is open (editionMode).
       if (!editable && !editionMode && isAdminOrManager && selectedFolderId != null && e.key === '9') {
         e.preventDefault();
         const folder = (data?.folders ?? []).find((f) => f.id === selectedFolderId);
@@ -2917,6 +2919,7 @@ export default function CatalogueView({
       </div>
     ) : null;
 
+  // SC 261206-1178 / SC 261218-19 / SC 261218-20: Show item page = click a thumbnail.
   // FIX511.3.1 (updated): same multi-select mechanics as a <panel-item-list>
   // row click (FIX510.2.1.11 ctrl/shift/plain) -- no longer also forces the
   // Details tab active; whichever of <panel-item-details>/<panel-item-img-
@@ -3798,7 +3801,8 @@ export default function CatalogueView({
                   ))}
                 </select>
               </div>
-              {/* SC 261218-11 Filter by > Flagged (layout SC 261206-1167). */}
+              {/* SC 261218-11 Filter by > Flagged items (layout SC 261206-1167);
+                  SC 261218-15: by clicking the checkbox. */}
               <label className="sc-gallery-flagged-filter" data-yagu-id="filter-flagged">
                 <input
                   type="checkbox"

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { computePropertyValue } from './properties/formulas.js';
 import { useT } from './i18n/i18n.jsx';
 
-// FIX518 <panel-item-details>: an item's property list, always read-only.
+// FIX518 <panel-item-details>: an item's property list, always read-only
+// (only Flag notes is editable, in edition mode -- SC 261206-1214).
 // FIX515.3.2.2: Properties can only be changed via <cmd-import-properties-
 // gsheet> -- clicking <cmd-edit-item-page> on the Details tab no longer
 // switches this panel into an edition mode (the old FIX515.3.2.2 did; the
@@ -19,15 +20,24 @@ export default function ItemDetailsPanel({
   folderColumnName,
   canEditFlagNotes = false,
   onSaveFlagNotes,
+  editionMode = false,
+  onQuitEdition,
 }) {
   // FIX509 i18n
   const t = useT('515. Item panel');
-  // SC 261218-12 <item-flag-notes>: local draft, saved on Enter or blur.
+  // SC 261218-12 <item-flag-notes>: local draft, stored by Save in
+  // edition mode (SC 261206-1214), discarded by Cancel.
   const [notesDraft, setNotesDraft] = useState(folder?.flag_notes ?? '');
-  useEffect(() => { setNotesDraft(folder?.flag_notes ?? ''); }, [folder?.id, folder?.flag_notes]);
-  const commitNotes = () => {
+  useEffect(() => { setNotesDraft(folder?.flag_notes ?? ''); }, [folder?.id, folder?.flag_notes, editionMode]);
+  const canEdit = editionMode && canEditFlagNotes && !!onSaveFlagNotes;
+  const saveNotes = () => {
     const v = notesDraft.trim();
     if (v !== (folder?.flag_notes ?? '')) onSaveFlagNotes?.(folder.id, v);
+    onQuitEdition?.();
+  };
+  const cancelNotes = () => {
+    setNotesDraft(folder?.flag_notes ?? '');
+    onQuitEdition?.();
   };
   if (!folder) {
     return <div className="sc-viewer-empty" data-yagu-id="panel-item-details">{t('No item selected.')}</div>;
@@ -85,31 +95,6 @@ export default function ItemDetailsPanel({
             <th>{idLabel}</th>
             <td>{folder.name ?? ''}</td>
           </tr>
-          {/* SC 261218-12 Field 'Flag notes': editable by Admin/Data
-              Managers (same gate as flagging); setting a text sets the
-              flag ON (done by the caller and the backend). */}
-          <tr data-yagu-id="field-flag-notes">
-            <th>{t('Flag notes')}</th>
-            <td>
-              {canEditFlagNotes && onSaveFlagNotes ? (
-                <input
-                  type="text"
-                  className="sc-details-flag-notes-input"
-                  value={notesDraft}
-                  onChange={(e) => setNotesDraft(e.target.value)}
-                  onBlur={commitNotes}
-                  onKeyDown={(e) => {
-                    // Keep '9' and other digits from reaching the
-                    // catalogue's flag/rating shortcuts while typing.
-                    e.stopPropagation();
-                    if (e.key === 'Enter') e.currentTarget.blur();
-                  }}
-                />
-              ) : (
-                <span className="sc-details-flag-notes">{folder.flag_notes ?? ''}</span>
-              )}
-            </td>
-          </tr>
           {ordered.map((p) => (
             <tr key={`prop_${p.id}`}>
               <th>{p.label}</th>
@@ -127,6 +112,36 @@ export default function ItemDetailsPanel({
           </tr>
         </tbody>
       </table>
+      {/* SC 261206-1213 / SC 261206-1214 layout: Flag notes at the bottom,
+          under the list of properties (SC 261218-21), as a 2-line box.
+          SC 261218-12: visible only when the item is flagged; editable
+          in edition mode by Admins/Data Managers (flagging gate). */}
+      {folder.is_flagged && (
+        <div className="sc-details-flag-notes-row" data-yagu-id="field-flag-notes">
+          <span className="sc-details-flag-notes-label">{t('Flag notes')}</span>
+          {canEdit ? (
+            <textarea
+              rows={2}
+              className="sc-details-flag-notes-input"
+              value={notesDraft}
+              onChange={(e) => setNotesDraft(e.target.value)}
+              // Keep '9' and other digits from reaching the catalogue's
+              // flag/rating shortcuts while typing.
+              onKeyDown={(e) => e.stopPropagation()}
+              autoFocus
+            />
+          ) : (
+            <div className="sc-details-flag-notes">{folder.flag_notes ?? ''}</div>
+          )}
+        </div>
+      )}
+      {/* SC 261206-1214: edition mode footer. */}
+      {canEdit && folder.is_flagged && (
+        <div className="sc-details-footer">
+          <button type="button" onClick={cancelNotes}>{t('Cancel')}</button>
+          <button type="button" className="primary" onClick={saveNotes}>{t('Save')}</button>
+        </div>
+      )}
     </div>
   );
 }

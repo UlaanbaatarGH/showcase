@@ -906,17 +906,37 @@ body {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-/* SC 261218-12 Field 'Flag notes' in <panel-item-details>. */
-.sc-details-flag-notes-input {
-  width: 100%;
+/* SC 261206-1213 / SC 261218-12 Field 'Flag notes' at the bottom of <panel-item-details>. */
+.sc-details-flag-notes-row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin-top: 0.75rem;
+}
+.sc-details-flag-notes-label { flex: none; font-weight: 600; padding-top: 0.25rem; }
+.sc-details-flag-notes-input,
+.sc-details-flag-notes {
+  flex: 1;
+  min-height: 3.2em;
   font: inherit;
   padding: 0.25rem 0.45rem;
   background: var(--color-bg);
   color: #ff3b30;
   border: 1px solid var(--color-border);
   border-radius: 4px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  resize: vertical;
 }
-.sc-details-flag-notes { color: #ff3b30; }
+/* SC 261206-1214: Cancel/Save footer. */
+.sc-details-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--color-border);
+}
 /* SC 261206-1284: notes reminded in the clear-flag popup. */
 .sc-clear-flag-notes { white-space: pre-line; color: #ff3b30; }
 /* ddown-property-selector must stay visible all the time -- only the

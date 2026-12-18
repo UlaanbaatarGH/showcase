@@ -4050,7 +4050,10 @@ export default function CatalogueView({
                   gsheet> changes it), so there's nothing left to edit on
                   that tab. The local app has no login process, so this
                   stays visible there regardless of profile. */}
-              {viewerTab === 'images' && (isLocalApp || !!profile) && (
+              {/* SC 261206-1214: Edit/Quit also on the Details tab for
+                  Admins/Data Managers of a flagged item, to edit Flag notes. */}
+              {(viewerTab === 'images' ? (isLocalApp || !!profile)
+                : (isAdminOrManager && !!(data?.folders || []).find((f) => f.id === selectedFolderId)?.is_flagged)) && (
                 editionMode ? (
                   <button
                     type="button"
@@ -4488,6 +4491,8 @@ export default function CatalogueView({
               folderColumnName={folderColumnName}
               canEditFlagNotes={isAdminOrManager}
               onSaveFlagNotes={handleSaveFlagNotes}
+              editionMode={editionMode}
+              onQuitEdition={() => setEditionMode(false)}
             />
           )}
         </section>

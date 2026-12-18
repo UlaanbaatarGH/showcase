@@ -7,14 +7,16 @@ import {
   useState,
 } from 'react';
 import { listLanguages } from '../data/backend.js';
+import { useAuth } from '../AuthContext.jsx';
 
 // FIX509 <panel-language-setup> runtime:
 //   - LanguageProvider loads the language list once on mount and
 //     exposes t(), which resolves keys: UI language → server-default
 //     → key literal (the EN reference text).
-//   - UI language = server-default (EN) until a language switch
-//     exists. activeCode is only the column edited in the Language
-//     tab (localStorage > browser > default); it does not drive the UI.
+//   - SC 261217-3: UI language = the signed-in user's preferred
+//     language (User panel), if it is active; else server-default (EN).
+//     activeCode is only the column edited in the Language tab
+//     (localStorage > browser > default); it does not drive the UI.
 //   - Listens to the 'language:updated' event so the setup panel can
 //     refetch after edits without a page reload.
 const LanguageContext = createContext(null);
@@ -57,6 +59,16 @@ function readStoredActive() {
 
 export function LanguageProvider({ children }) {
   const [languages, setLanguages] = useState([]);
+  // SC 261217-3: preferred language from the profile; overridden live
+  // when the user saves their own User panel (notifyUserLanguage).
+  const { profile } = useAuth();
+  const [userLang, setUserLang] = useState(null);
+  useEffect(() => { setUserLang(profile?.preferred_language || null); }, [profile]);
+  useEffect(() => {
+    const onLang = (e) => setUserLang(e.detail?.code || null);
+    window.addEventListener('user-language:updated', onLang);
+    return () => window.removeEventListener('user-language:updated', onLang);
+  }, []);
   const [activeCode, setActiveCodeState] = useState(() => readStoredActive());
 
   const reload = useCallback(() => {
@@ -108,8 +120,12 @@ export function LanguageProvider({ children }) {
     () => languages.find((l) => l.is_default) || null,
     [languages],
   );
-  // FIX509 UI language: pinned to the default (EN) until a switch exists.
-  const uiLang = defaultLang;
+  // SC 261217-3 UI language: the user's preferred language when it
+  // exists and is active, otherwise the default (EN).
+  const uiLang = useMemo(() => {
+    const pref = userLang && languages.find((l) => l.code === userLang);
+    return (pref && pref.is_active !== false) ? pref : defaultLang;
+  }, [userLang, languages, defaultLang]);
 
   // FIX509 resolution order: active → default → key literal.
   // Keys are scoped to a section ('420. Contact panel', …) so the
@@ -189,6 +205,12 @@ export function useLanguage() {
 
 // Helper for callers (admin UI) that want to broadcast a refresh
 // after they POST/PATCH/DELETE a language.
+// SC 261217-3: the signed-in user changed their own preferred
+// language — switch the whole app without waiting for a re-login.
+export function notifyUserLanguage(code) {
+  window.dispatchEvent(new CustomEvent('user-language:updated', { detail: { code } }));
+}
+
 export function notifyLanguageUpdated() {
   window.dispatchEvent(new CustomEvent('language:updated'));
 }

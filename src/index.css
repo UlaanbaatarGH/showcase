@@ -2820,7 +2820,8 @@ body {
   min-width: 4rem;
   color: var(--color-text-muted);
 }
-.panel-user-row input[type="text"] {
+.panel-user-row input[type="text"],
+.panel-user-row select {
   flex: 1;
   padding: 0.35rem 0.55rem;
   background: var(--color-bg);

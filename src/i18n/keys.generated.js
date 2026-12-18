@@ -32,6 +32,7 @@ export const GENERATED_KEYS = [
   { key: "Name", section: "312. User panel" },
   { key: "No project to grant.", section: "312. User panel" },
   { key: "Ok", section: "312. User panel" },
+  { key: "Preferred language", section: "312. User panel" },
   { key: "Projects", section: "312. User panel" },
   { key: "Save", section: "312. User panel" },
   { key: "User {name}", section: "312. User panel" },

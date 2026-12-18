@@ -11,7 +11,7 @@ import {
 } from './data/backend.js';
 import { IconAdd, IconDelete } from './Icons.jsx';
 import { useAuth } from './AuthContext.jsx';
-import { useT } from './i18n/i18n.jsx';
+import { useT, useLanguage, notifyUserLanguage } from './i18n/i18n.jsx';
 
 // FIX311 <panel-users-list>: admin user-list management. Lists every
 // app_user row with their flags + project access summary. Lets the
@@ -105,7 +105,7 @@ export default function UsersPanel({ onClose }) {
   // FIX311.3.5 + FIX312: <panel-user> editor state. Cancel discards;
   // Save commits name/email/projects in one batch.
   const [userEditOpen, setUserEditOpen] = useState(false);
-  const applyUserEdits = async (userId, { name, email, projectIds }) => {
+  const applyUserEdits = async (userId, { name, email, preferredLanguage, projectIds }) => {
     const target = users?.find((u) => u.id === userId);
     if (!target) return;
     const patch = {};
@@ -128,6 +128,10 @@ export default function UsersPanel({ onClose }) {
           && (u.email || '').toLowerCase() === trimmedEmail.toLowerCase(),
       );
       if (dupEmail) { setError(t('Email already in use.')); return; }
+      // SC 261217-3: Save also stores <user-preferred-language>.
+      if ((preferredLanguage || '') !== (target.preferred_language || '')) {
+        patch.preferred_language = preferredLanguage || '';
+      }
     }
     const current = new Set((target.projects || []).map((p) => p.id));
     const desired = new Set(projectIds);
@@ -144,6 +148,10 @@ export default function UsersPanel({ onClose }) {
     setBusy(true);
     try {
       if (Object.keys(patch).length > 0) await updateUser(userId, patch);
+      // SC 261217-3: editing your own language switches the app now.
+      if ('preferred_language' in patch && userId === profile?.id) {
+        notifyUserLanguage(patch.preferred_language);
+      }
       for (const pid of toGrant) await grantUserProject(userId, pid);
       for (const pid of toRevoke) await revokeUserProject(userId, pid);
       // Reload to pick up server-side consolidated state.
@@ -555,12 +563,20 @@ function UserPanel({
 }) {
   // FIX509 i18n
   const t = useT('312. User panel');
+  const { languages } = useLanguage();
   const initialPicked = useMemo(
     () => new Set((user?.projects || []).map((p) => p.id)),
     [user],
   );
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  // SC 261217-3: '' = app default language (EN).
+  const [prefLang, setPrefLang] = useState(user?.preferred_language || '');
+  const activeLanguages = useMemo(
+    () => (languages || []).filter((l) => l.is_active !== false || l.code === prefLang),
+    [languages, prefLang],
+  );
+  const defaultLang = (languages || []).find((l) => l.is_default);
   const [picked, setPicked] = useState(() => new Set(initialPicked));
   const visibleProjects = useMemo(
     () => (isAdmin ? projects : projects.filter((p) => canEditProjectFor(p.id))),
@@ -586,6 +602,7 @@ function UserPanel({
             User {user-name}
             Name  [______]
             Email [______]
+            Preferred language [  v]
             Projects
               [x] project1
               [x] project2
@@ -616,6 +633,23 @@ function UserPanel({
             />
           </div>
         )}
+        {/* SC 261217-3 Field 'Preferred language': dropdown of the
+            active languages, defaulted to the app default (EN).
+            Admin-only, like Name and Email (PATCH is admin-gated). */}
+        <div className="panel-user-row">
+          <span className="panel-user-row-label">{t('Preferred language')}</span>
+          <select
+            value={prefLang || defaultLang?.code || ''}
+            onChange={(e) => setPrefLang(
+              e.target.value === defaultLang?.code ? '' : e.target.value,
+            )}
+            disabled={!isAdmin}
+          >
+            {activeLanguages.map((l) => (
+              <option key={l.code} value={l.code}>{l.name}</option>
+            ))}
+          </select>
+        </div>
         {/* FIX312.2.3 + FIX312.4.1 Field 'Projects': checkbox per
             project. Admins see all; others only their own managed
             projects. */}
@@ -646,11 +680,14 @@ function UserPanel({
         <div className="panel-user-actions">
           {/* FIX312.2.10 Button Cancel. */}
           <button type="button" onClick={onCancel} disabled={busy}>{t('Cancel')}</button>
-          {/* FIX312.2.11 Button Save: name + email + projects. */}
+          {/* FIX312.2.11 Button Save: name + email + projects;
+              SC 261217-3: + preferred language. */}
           <button
             type="button"
             className="btn-primary"
-            onClick={() => onSubmit({ name, email, projectIds: [...picked] })}
+            onClick={() => onSubmit({
+              name, email, preferredLanguage: prefLang, projectIds: [...picked],
+            })}
             disabled={busy}
           >
             {busy ? '…' : t('Save')}

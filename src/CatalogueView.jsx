@@ -24,7 +24,7 @@ import { parseSegment, bucketsWithValues, bucketsFor, NO_VALUE_KEY } from './gro
 import { normalizeGroups } from './grouping/groups.js';
 import { useAuth } from './AuthContext.jsx';
 import {
-  getShowcase, getFolderImages, trackVisit, setFolderZoomFactor, setMyRating, setItemFlag,
+  getShowcase, getFolderImages, trackVisit, setFolderZoomFactor, setMyRating, setItemFlag, setItemFlagNotes,
   listProjects, saveSetup,
   createFolder, renameFolder, deleteFolder, isLocalModeActive, createLocalProject,
 } from './data/backend.js';
@@ -214,6 +214,25 @@ function stagedMainThumb(rows) {
   const main = live.find((r) => r.is_main) || live[0];
   if (!main || !main.localFile) return null;
   return { main_image_url: main.url, main_image_thumb_url: null, main_rotation: main.rotation || 0 };
+}
+
+// SC 261218-7 <item-flag-notes>: free text explaining the item flag.
+function FlagNotesDialog({ initial, onCancel, onSave }) {
+  const tt = useT('502. Catalogue view');
+  const [notes, setNotes] = useState(initial);
+  return (
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className="modal users-add-dialog" data-yagu-id="dialog-flag-notes" onClick={(e) => e.stopPropagation()}>
+        <label>{tt('Flag notes')}
+          <textarea rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} autoFocus />
+        </label>
+        <div className="users-add-actions">
+          <button type="button" onClick={onCancel}>{tt('Cancel')}</button>
+          <button type="button" className="btn-primary" onClick={() => onSave(notes.trim())}>{tt('Save')}</button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function CatalogueView({
@@ -977,6 +996,10 @@ export default function CatalogueView({
   // strip-by-value layout (FIX511.2.0.2); null = no sorting, one flat grid
   // (FIX511.2.0.1).
   const [galleryPropertyId, setGalleryPropertyId] = useState(null);
+  // SC 261218-11 Filter by > Flagged: gallery lists only flagged items.
+  const [galleryFlaggedOnly, setGalleryFlaggedOnly] = useState(false);
+  // SC 261218-7 <item-flag-notes>: folder id whose notes are being edited.
+  const [flagNotesEditId, setFlagNotesEditId] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importImagesOpen, setImportImagesOpen] = useState(false);
   // FIX375.1.1: format-check errors found when opening the gsheet, shown
@@ -2268,9 +2291,13 @@ export default function CatalogueView({
   // Must sit above the `if (!data) return` guard below (Rules of Hooks) --
   // same reasoning as curImgSizeInfo's effect further down.
   const galleryStrips = useMemo(() => {
+    // SC 261218-11: Flagged filter applies on top of every other filter.
+    const galleryFolders = galleryFlaggedOnly
+      ? displayedFolders.filter((f) => f.is_flagged)
+      : displayedFolders;
     const byRef = (a, b) => compareValues(a.name ?? '', b.name ?? '');
     if (!galleryPropertyId) {
-      return [{ key: null, label: null, items: [...displayedFolders].sort(byRef) }];
+      return [{ key: null, label: null, items: [...galleryFolders].sort(byRef) }];
     }
     // FIX511.4.3 / <property-my-rating>: 'My Rating' strips sort by the
     // rating's configured index (its rank in <table-rating-values>), not
@@ -2281,7 +2308,7 @@ export default function CatalogueView({
       const rvValues = data?.rating_setup?.values ?? [];
       const byRatingValue = new Map();
       const blanks = [];
-      for (const f of displayedFolders) {
+      for (const f of galleryFolders) {
         const rvId = f.my_rating_value_id;
         if (rvId == null) { blanks.push(f); continue; }
         if (!byRatingValue.has(rvId)) byRatingValue.set(rvId, []);
@@ -2309,7 +2336,7 @@ export default function CatalogueView({
     }
     const prop = propertiesById.get(galleryPropertyId);
     const byValue = new Map();
-    for (const f of displayedFolders) {
+    for (const f of galleryFolders) {
       const raw = prop ? computePropertyValue(f, prop, propertiesByLabel) : undefined;
       const key = raw == null ? '' : String(raw).trim();
       if (!byValue.has(key)) byValue.set(key, []);
@@ -2322,7 +2349,7 @@ export default function CatalogueView({
       .map(([key, items]) => ({ key, label: key, items: [...items].sort(byRef) }));
     if (blanks.length > 0) strips.push({ key: '__novalue__', label: tt('(no value)'), items: blanks });
     return strips;
-  }, [displayedFolders, galleryPropertyId, propertiesById, propertiesByLabel, data?.rating_setup]);
+  }, [displayedFolders, galleryFlaggedOnly, galleryPropertyId, propertiesById, propertiesByLabel, data?.rating_setup]);
 
   // FIX508.2.3 / <setup-select-first-item>: when the option is on, keep
   // the first *displayed* item selected. Runs against displayedFolders
@@ -2489,14 +2516,32 @@ export default function CatalogueView({
   // FIX525.3.5.2: the small red flag, top-left of the image -- visible to
   // any viewer once set (only setting/clearing it is Manager-gated, not
   // seeing it).
+  // SC 261218-7 <item-flag-notes>: the notes are the flag's tooltip;
+  // Admin/Data Managers click the flag to edit them.
   const renderFlagIcon = () => {
     const folder = (data?.folders || []).find((f) => f.id === selectedFolderId);
     if (!folder?.is_flagged) return null;
     return (
-      <div className="sc-viewer-flag-icon" data-yagu-id="icon-item-flag" title={tt('Flagged')}>
+      <div
+        className={`sc-viewer-flag-icon${isAdminOrManager ? ' is-editable' : ''}`}
+        data-yagu-id="icon-item-flag"
+        title={folder.flag_notes || tt('Flagged')}
+        onClick={isAdminOrManager ? (e) => { e.stopPropagation(); setFlagNotesEditId(folder.id); } : undefined}
+      >
         <IconFlag size={18} />
       </div>
     );
+  };
+
+  // SC 261218-7 <item-flag-notes>: save, optimistic like the flag itself.
+  const handleSaveFlagNotes = (folderId, notes) => {
+    const prev = (data?.folders ?? []).find((f) => f.id === folderId)?.flag_notes ?? '';
+    const setNotes = (v) => setData((d) => ({
+      ...d,
+      folders: (d.folders ?? []).map((f) => (f.id === folderId ? { ...f, flag_notes: v } : f)),
+    }));
+    setNotes(notes);
+    setItemFlagNotes(folderId, notes).catch(() => setNotes(prev));
   };
 
   // FIX520.2.4 / FIX525.4.4 <icon-rating>: null whenever rating is off or
@@ -3749,6 +3794,15 @@ export default function CatalogueView({
                   ))}
                 </select>
               </div>
+              {/* SC 261218-11 Filter by > Flagged (layout SC 261206-1167). */}
+              <label className="sc-gallery-flagged-filter" data-yagu-id="filter-flagged">
+                <input
+                  type="checkbox"
+                  checked={galleryFlaggedOnly}
+                  onChange={(e) => setGalleryFlaggedOnly(e.target.checked)}
+                />
+                {tt('Flagged')}
+              </label>
             </div>
             {/* ddown-property-selector must stay visible all the time --
                 only the strips below it scroll, not the toolbar row. */}
@@ -3811,7 +3865,7 @@ export default function CatalogueView({
                             {/* FIX511.2.0.1 (updated) <action-item-flagging>:
                                 red flag, top-left of the thumbnail. */}
                             {f.is_flagged && (
-                              <div className="sc-gallery-flag-icon" data-yagu-id="icon-item-flag" title={tt('Flagged')}>
+                              <div className="sc-gallery-flag-icon" data-yagu-id="icon-item-flag" title={f.flag_notes || tt('Flagged')}>
                                 <IconFlag size={12} />
                               </div>
                             )}
@@ -3821,7 +3875,7 @@ export default function CatalogueView({
                             {tt('No image')}
                             {/* SC 261206-1284: flag shown even with no thumbnail. */}
                             {f.is_flagged && (
-                              <div className="sc-gallery-flag-icon" data-yagu-id="icon-item-flag" title={tt('Flagged')}>
+                              <div className="sc-gallery-flag-icon" data-yagu-id="icon-item-flag" title={f.flag_notes || tt('Flagged')}>
                                 <IconFlag size={12} />
                               </div>
                             )}
@@ -4478,6 +4532,14 @@ export default function CatalogueView({
         <GsheetFormatErrorPopup
           errors={gsheetOpenErrors}
           onOk={() => setGsheetOpenErrors(null)}
+        />
+      )}
+      {/* SC 261218-7 <item-flag-notes> editor. */}
+      {flagNotesEditId != null && (
+        <FlagNotesDialog
+          initial={(data.folders ?? []).find((f) => f.id === flagNotesEditId)?.flag_notes ?? ''}
+          onCancel={() => setFlagNotesEditId(null)}
+          onSave={(notes) => { handleSaveFlagNotes(flagNotesEditId, notes); setFlagNotesEditId(null); }}
         />
       )}
       {importOpen && data.project && (

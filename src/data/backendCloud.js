@@ -234,6 +234,9 @@ export default {
   // Admin/Data-Manager only server-side. Returns { folder_id, is_flagged }.
   setItemFlag: (folderId, flagged) =>
     call(`/api/folders/${encodeURIComponent(folderId)}/flag`, { method: 'POST', body: { flagged } }),
+  // SC 261218-7 <item-flag-notes>: notes only, flag state unchanged.
+  setItemFlagNotes: (folderId, notes) =>
+    call(`/api/folders/${encodeURIComponent(folderId)}/flag`, { method: 'POST', body: { notes } }),
   // FIX521: update caption / section / sort_order on the folder_image row.
   // Partial payloads are accepted. Returns { id, caption, section, sort_order }.
   updateFolderImage: (folderImageId, patch) =>

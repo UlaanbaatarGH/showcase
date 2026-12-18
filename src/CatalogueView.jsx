@@ -216,19 +216,18 @@ function stagedMainThumb(rows) {
   return { main_image_url: main.url, main_image_thumb_url: null, main_rotation: main.rotation || 0 };
 }
 
-// SC 261218-7 <item-flag-notes>: free text explaining the item flag.
-function FlagNotesDialog({ initial, onCancel, onSave }) {
+// SC 261206-1284: clearing a flag that has notes -- overlay popup
+// reminding the notes, with Cancel and Clear flag.
+function ClearFlagDialog({ notes, onCancel, onClear }) {
   const tt = useT('502. Catalogue view');
-  const [notes, setNotes] = useState(initial);
   return (
     <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal users-add-dialog" data-yagu-id="dialog-flag-notes" onClick={(e) => e.stopPropagation()}>
-        <label>{tt('Flag notes')}
-          <textarea rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} autoFocus />
-        </label>
-        <div className="users-add-actions">
-          <button type="button" onClick={onCancel}>{tt('Cancel')}</button>
-          <button type="button" className="btn-primary" onClick={() => onSave(notes.trim())}>{tt('Save')}</button>
+      <div className="modal confirm-dialog" data-yagu-id="dialog-clear-flag" onClick={(e) => e.stopPropagation()}>
+        <div className="confirm-dialog-title">{tt('Clear flag?')}</div>
+        <div className="confirm-dialog-message sc-clear-flag-notes">{notes}</div>
+        <div className="confirm-dialog-actions">
+          <button type="button" className="btn-cancel" onClick={onCancel} autoFocus>{tt('Cancel')}</button>
+          <button type="button" className="btn-primary" onClick={onClear}>{tt('Clear flag')}</button>
         </div>
       </div>
     </div>
@@ -998,8 +997,8 @@ export default function CatalogueView({
   const [galleryPropertyId, setGalleryPropertyId] = useState(null);
   // SC 261218-11 Filter by > Flagged: gallery lists only flagged items.
   const [galleryFlaggedOnly, setGalleryFlaggedOnly] = useState(false);
-  // SC 261218-7 <item-flag-notes>: folder id whose notes are being edited.
-  const [flagNotesEditId, setFlagNotesEditId] = useState(null);
+  // SC 261206-1284: folder id whose flag (with notes) awaits clearing.
+  const [clearFlagId, setClearFlagId] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importImagesOpen, setImportImagesOpen] = useState(false);
   // FIX375.1.1: format-check errors found when opening the gsheet, shown
@@ -2499,49 +2498,49 @@ export default function CatalogueView({
   // Optimistic update, same posture as handleSetMyRating -- the backend
   // is the real gate (Admin/Data Manager only), so a rejection here just
   // silently reverts rather than surfacing an unspecified error popup.
-  const handleSetItemFlag = (folderId, flagged) => {
-    const prevFlagged = (data?.folders ?? []).find((f) => f.id === folderId)?.is_flagged ?? false;
-    setData((prev) => ({
-      ...prev,
-      folders: (prev.folders ?? []).map((f) => (f.id === folderId ? { ...f, is_flagged: flagged } : f)),
+  // SC 261206-1284: clearNotes also empties <item-flag-notes>.
+  const handleSetItemFlag = (folderId, flagged, clearNotes = false) => {
+    const prevF = (data?.folders ?? []).find((f) => f.id === folderId);
+    const prev = { is_flagged: prevF?.is_flagged ?? false, flag_notes: prevF?.flag_notes ?? '' };
+    const patch = clearNotes ? { is_flagged: flagged, flag_notes: '' } : { is_flagged: flagged };
+    const apply = (v) => setData((d) => ({
+      ...d,
+      folders: (d.folders ?? []).map((f) => (f.id === folderId ? { ...f, ...v } : f)),
     }));
-    setItemFlag(folderId, flagged).catch(() => {
-      setData((prev) => ({
-        ...prev,
-        folders: (prev.folders ?? []).map((f) => (f.id === folderId ? { ...f, is_flagged: prevFlagged } : f)),
-      }));
-    });
+    apply(patch);
+    setItemFlag(folderId, flagged, clearNotes ? '' : undefined).catch(() => apply(prev));
   };
 
   // FIX525.3.5.2: the small red flag, top-left of the image -- visible to
   // any viewer once set (only setting/clearing it is Manager-gated, not
   // seeing it).
-  // SC 261218-7 <item-flag-notes>: the notes are the flag's tooltip;
-  // Admin/Data Managers click the flag to edit them.
+  // SC 261218-7 <item-flag-notes>: shown with the flag (SC 261218-13);
+  // edited in <panel-item-details> (SC 261218-12).
   const renderFlagIcon = () => {
     const folder = (data?.folders || []).find((f) => f.id === selectedFolderId);
     if (!folder?.is_flagged) return null;
+    // SC 261218-13: flag and flag notes in red over the image.
     return (
-      <div
-        className={`sc-viewer-flag-icon${isAdminOrManager ? ' is-editable' : ''}`}
-        data-yagu-id="icon-item-flag"
-        title={folder.flag_notes || tt('Flagged')}
-        onClick={isAdminOrManager ? (e) => { e.stopPropagation(); setFlagNotesEditId(folder.id); } : undefined}
-      >
-        <IconFlag size={18} />
+      <div className="sc-viewer-flag" data-yagu-id="label-item-flag">
+        <div className="sc-viewer-flag-icon" data-yagu-id="icon-item-flag" title={tt('Flagged')}>
+          <IconFlag size={18} />
+        </div>
+        {folder.flag_notes && <div className="sc-viewer-flag-notes">{folder.flag_notes}</div>}
       </div>
     );
   };
 
   // SC 261218-7 <item-flag-notes>: save, optimistic like the flag itself.
+  // SC 261218-12: a non-blank text also sets the flag ON.
   const handleSaveFlagNotes = (folderId, notes) => {
-    const prev = (data?.folders ?? []).find((f) => f.id === folderId)?.flag_notes ?? '';
-    const setNotes = (v) => setData((d) => ({
+    const prevF = (data?.folders ?? []).find((f) => f.id === folderId);
+    const prev = { flag_notes: prevF?.flag_notes ?? '', is_flagged: prevF?.is_flagged ?? false };
+    const apply = (v) => setData((d) => ({
       ...d,
-      folders: (d.folders ?? []).map((f) => (f.id === folderId ? { ...f, flag_notes: v } : f)),
+      folders: (d.folders ?? []).map((f) => (f.id === folderId ? { ...f, ...v } : f)),
     }));
-    setNotes(notes);
-    setItemFlagNotes(folderId, notes).catch(() => setNotes(prev));
+    apply(notes ? { flag_notes: notes, is_flagged: true } : { flag_notes: notes });
+    setItemFlagNotes(folderId, notes).catch(() => apply(prev));
   };
 
   // FIX520.2.4 / FIX525.4.4 <icon-rating>: null whenever rating is off or
@@ -2644,7 +2643,12 @@ export default function CatalogueView({
       if (!editable && !editionMode && isAdminOrManager && selectedFolderId != null && e.key === '9') {
         e.preventDefault();
         const folder = (data?.folders ?? []).find((f) => f.id === selectedFolderId);
-        handleSetItemFlag(selectedFolderId, !folder?.is_flagged);
+        // SC 261206-1284: clearing a flag with notes asks first.
+        if (folder?.is_flagged && (folder.flag_notes ?? '').trim()) {
+          setClearFlagId(selectedFolderId);
+        } else {
+          handleSetItemFlag(selectedFolderId, !folder?.is_flagged);
+        }
         return;
       }
       // FIX525.3.4 / FIX525.3.4.0 <action-item-rating>: '0' clears the
@@ -4478,6 +4482,8 @@ export default function CatalogueView({
               propertiesByLabel={propertiesByLabel}
               deletedPropertyId={deletedPropertyId}
               folderColumnName={folderColumnName}
+              canEditFlagNotes={isAdminOrManager}
+              onSaveFlagNotes={handleSaveFlagNotes}
             />
           )}
         </section>
@@ -4534,12 +4540,11 @@ export default function CatalogueView({
           onOk={() => setGsheetOpenErrors(null)}
         />
       )}
-      {/* SC 261218-7 <item-flag-notes> editor. */}
-      {flagNotesEditId != null && (
-        <FlagNotesDialog
-          initial={(data.folders ?? []).find((f) => f.id === flagNotesEditId)?.flag_notes ?? ''}
-          onCancel={() => setFlagNotesEditId(null)}
-          onSave={(notes) => { handleSaveFlagNotes(flagNotesEditId, notes); setFlagNotesEditId(null); }}
+            {clearFlagId != null && (
+        <ClearFlagDialog
+          notes={(data.folders ?? []).find((f) => f.id === clearFlagId)?.flag_notes ?? ''}
+          onCancel={() => setClearFlagId(null)}
+          onClear={() => { handleSetItemFlag(clearFlagId, false, true); setClearFlagId(null); }}
         />
       )}
       {importOpen && data.project && (

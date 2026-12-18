@@ -232,8 +232,13 @@ export default {
     call(`/api/folders/${encodeURIComponent(folderId)}/rating`, { method: 'POST', body: { rating_value_id: ratingValueId } }),
   // FIX525.3.5 / <action-item-flagging>: set or clear the item's flag.
   // Admin/Data-Manager only server-side. Returns { folder_id, is_flagged }.
-  setItemFlag: (folderId, flagged) =>
-    call(`/api/folders/${encodeURIComponent(folderId)}/flag`, { method: 'POST', body: { flagged } }),
+  // SC 261206-1284: notes (optional) is sent with the flag, e.g. '' to
+  // clear them together with the flag.
+  setItemFlag: (folderId, flagged, notes) =>
+    call(`/api/folders/${encodeURIComponent(folderId)}/flag`, {
+      method: 'POST',
+      body: notes === undefined ? { flagged } : { flagged, notes },
+    }),
   // SC 261218-7 <item-flag-notes>: notes only, flag state unchanged.
   setItemFlagNotes: (folderId, notes) =>
     call(`/api/folders/${encodeURIComponent(folderId)}/flag`, { method: 'POST', body: { notes } }),

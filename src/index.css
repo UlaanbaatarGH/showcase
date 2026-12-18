@@ -884,17 +884,41 @@ body {
   white-space: nowrap;
   cursor: pointer;
 }
-/* SC 261218-7: Admin/Data Managers click the flag to edit its notes. */
-.sc-viewer-flag-icon.is-editable { cursor: pointer; }
-.users-add-dialog textarea {
+/* SC 261218-13: flag + flag notes in red, over the image top-left. */
+.sc-viewer-flag {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  pointer-events: none;
+  z-index: 2;
+}
+.sc-viewer-flag > .sc-viewer-flag-icon { position: static; flex: 0 0 auto; }
+.sc-viewer-flag-notes {
+  color: #ff3b30;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
+  padding: 0.3rem 0.5rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* SC 261218-12 Field 'Flag notes' in <panel-item-details>. */
+.sc-details-flag-notes-input {
+  width: 100%;
   font: inherit;
-  padding: 0.35rem 0.55rem;
+  padding: 0.25rem 0.45rem;
   background: var(--color-bg);
-  color: var(--color-text);
+  color: #ff3b30;
   border: 1px solid var(--color-border);
   border-radius: 4px;
-  resize: vertical;
 }
+.sc-details-flag-notes { color: #ff3b30; }
+/* SC 261206-1284: notes reminded in the clear-flag popup. */
+.sc-clear-flag-notes { white-space: pre-line; color: #ff3b30; }
 /* ddown-property-selector must stay visible all the time -- only the
    strips scroll, not the toolbar row above them. */
 .sc-gallery-scroll {

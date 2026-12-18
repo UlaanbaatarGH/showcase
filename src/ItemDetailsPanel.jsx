@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { computePropertyValue } from './properties/formulas.js';
 import { useT } from './i18n/i18n.jsx';
 
@@ -16,9 +17,18 @@ export default function ItemDetailsPanel({
   propertiesByLabel,
   deletedPropertyId,
   folderColumnName,
+  canEditFlagNotes = false,
+  onSaveFlagNotes,
 }) {
   // FIX509 i18n
   const t = useT('515. Item panel');
+  // SC 261218-12 <item-flag-notes>: local draft, saved on Enter or blur.
+  const [notesDraft, setNotesDraft] = useState(folder?.flag_notes ?? '');
+  useEffect(() => { setNotesDraft(folder?.flag_notes ?? ''); }, [folder?.id, folder?.flag_notes]);
+  const commitNotes = () => {
+    const v = notesDraft.trim();
+    if (v !== (folder?.flag_notes ?? '')) onSaveFlagNotes?.(folder.id, v);
+  };
   if (!folder) {
     return <div className="sc-viewer-empty" data-yagu-id="panel-item-details">{t('No item selected.')}</div>;
   }
@@ -74,6 +84,31 @@ export default function ItemDetailsPanel({
           <tr>
             <th>{idLabel}</th>
             <td>{folder.name ?? ''}</td>
+          </tr>
+          {/* SC 261218-12 Field 'Flag notes': editable by Admin/Data
+              Managers (same gate as flagging); setting a text sets the
+              flag ON (done by the caller and the backend). */}
+          <tr data-yagu-id="field-flag-notes">
+            <th>{t('Flag notes')}</th>
+            <td>
+              {canEditFlagNotes && onSaveFlagNotes ? (
+                <input
+                  type="text"
+                  className="sc-details-flag-notes-input"
+                  value={notesDraft}
+                  onChange={(e) => setNotesDraft(e.target.value)}
+                  onBlur={commitNotes}
+                  onKeyDown={(e) => {
+                    // Keep '9' and other digits from reaching the
+                    // catalogue's flag/rating shortcuts while typing.
+                    e.stopPropagation();
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                  }}
+                />
+              ) : (
+                <span className="sc-details-flag-notes">{folder.flag_notes ?? ''}</span>
+              )}
+            </td>
           </tr>
           {ordered.map((p) => (
             <tr key={`prop_${p.id}`}>

@@ -2641,8 +2641,9 @@ export default function CatalogueView({
       // rating shortcut for a Manager, who gets the flag instead; a
       // non-Manager's '9' still falls through to rating as before).
       // SC 261218-14: '9' toggles the flag on the selected thumbnail.
-      // SC 261218-14a: not while the image editor is open (editionMode).
-      if (!editable && !editionMode && isAdminOrManager && selectedFolderId != null && e.key === '9') {
+      // SC 261218-14a (bug): must also work while the image editor panel
+      // is open on the right (edition mode) -- no editionMode gate here.
+      if (!editable && isAdminOrManager && selectedFolderId != null && e.key === '9') {
         e.preventDefault();
         const folder = (data?.folders ?? []).find((f) => f.id === selectedFolderId);
         // SC 261206-1284: clearing a flag with notes asks first.
@@ -2728,7 +2729,7 @@ export default function CatalogueView({
   }, [
     showSetup, showColumns, showGrouping, importOpen, importImagesOpen,
     editionMode, displayedFolders, selectedFolderId, images.length,
-    data?.rating_setup, isRegisteredRater,
+    data?.rating_setup, isRegisteredRater, data?.folders, isAdminOrManager,
   ]);
 
   // Keep the selected row in view when ↑/↓ walks past the panel edge.

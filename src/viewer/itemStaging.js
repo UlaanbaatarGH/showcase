@@ -413,7 +413,12 @@ export async function stagedMainImagePath(itemDir) {
   const live = (await readManifestEntries(itemDir)).filter((e) => !e.deleted);
   const main = live.find((e) => e.attrs?.main === 'true') || live[0];
   if (!main || !(main.added || main.chged)) return null;
-  return { path: `${itemDir}/${main.filename}`, rotation: main.attrs?.rotation ? Number(main.attrs.rotation) : 0 };
+  return {
+    path: `${itemDir}/${main.filename}`,
+    rotation: main.attrs?.rotation ? Number(main.attrs.rotation) : 0,
+    // SC 261206-1183: pending crop, applied to the gallery thumbnail.
+    crop: main.attrs?.crop ? JSON.parse(main.attrs.crop) : null,
+  };
 }
 
 export async function fetchStagedImageBlob(path) {

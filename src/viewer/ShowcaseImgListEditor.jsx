@@ -148,6 +148,8 @@ export default function ShowcaseImgListEditor({
       url: effectiveMain?.url ?? null,
       thumb_url: effectiveMain?.thumb_url ?? null,
       rotation: effectiveMain?.rotation ?? null,
+      // SC 261206-1183: pending crop, so the gallery thumbnail follows it.
+      crop: effectiveMain?.crop ?? null,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images]);

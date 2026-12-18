@@ -5,6 +5,7 @@ import ShowcaseViewSetupPanel from './ShowcaseViewSetupPanel.jsx';
 import ShowcaseImageCanvas from './viewer/ShowcaseImageCanvas.jsx';
 import ShowcaseImgListEditor from './viewer/ShowcaseImgListEditor.jsx';
 import ItemDetailsPanel from './ItemDetailsPanel.jsx';
+import { bakeRotatedCrop } from './viewer/ShowcaseImageCanvas.jsx';
 import { publishItemImages, isLocalRow, measureDims } from './viewer/publishItemImages.js';
 import GsheetImportDialog from './gsheet/GsheetImportDialog.jsx';
 import GsheetFormatErrorPopup from './gsheet/GsheetFormatErrorPopup.jsx';
@@ -209,11 +210,59 @@ function compareValues(a, b) {
 // whose main image (is_main, else first non-deleted) is a staged local
 // file; null when the main image is a plain public one (already has a
 // server thumbnail).
+// SC 261206-1183: the gallery thumbnail is recomputed after its main image
+// is modified. A saved edit gets a regenerated server thumbnail; a pending
+// (non-destructive, local app) crop is baked here from the full image into
+// a small canvas, until Flatten/Publish makes it permanent.
+const editedThumbCache = new Map();
+function EditedGalleryThumb({ url, rotation, crop, alt }) {
+  const c = typeof crop === 'string' ? JSON.parse(crop) : crop;
+  const key = `${url}|${rotation}|${JSON.stringify(c)}`;
+  const [src, setSrc] = useState(() => editedThumbCache.get(key) || null);
+  useEffect(() => {
+    if (editedThumbCache.has(key)) { setSrc(editedThumbCache.get(key)); return; }
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const big = bakeRotatedCrop(img, rotation, c);
+        const k = 400 / Math.max(big.width, big.height, 1);
+        const small = document.createElement('canvas');
+        small.width = Math.max(1, Math.round(big.width * Math.min(1, k)));
+        small.height = Math.max(1, Math.round(big.height * Math.min(1, k)));
+        small.getContext('2d').drawImage(big, 0, 0, small.width, small.height);
+        const data = small.toDataURL('image/jpeg', 0.85);
+        editedThumbCache.set(key, data);
+        if (!cancelled) setSrc(data);
+      } catch {
+        if (!cancelled) setSrc(url);
+      }
+    };
+    img.onerror = () => { if (!cancelled) setSrc(url); };
+    img.src = url;
+    return () => { cancelled = true; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      onLoad={(e) => {
+        // SC 261218-22: same side-ratio rule as the server thumbnail.
+        const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+        const full = w > 0 && h > 0 && Math.max(w, h) / Math.min(w, h) > 1.3;
+        e.currentTarget.parentElement?.classList.toggle('sc-thumb-full', full);
+      }}
+    />
+  );
+}
+
 function stagedMainThumb(rows) {
   const live = (rows || []).filter((r) => !r.deleted);
   const main = live.find((r) => r.is_main) || live[0];
   if (!main || !main.localFile) return null;
-  return { main_image_url: main.url, main_image_thumb_url: null, main_rotation: main.rotation || 0 };
+  return { main_image_url: main.url, main_image_thumb_url: null, main_rotation: main.rotation || 0, main_crop: main.crop || null };
 }
 
 // SC 261206-1284: clearing a flag that has notes -- overlay popup
@@ -551,7 +600,7 @@ export default function CatalogueView({
         const pairs = await Promise.all(todo.map(async (item) => {
           const main = await stagedMainImagePath(item.dir).catch(() => null);
           return main ? [item.flag === 'renamed' ? item.oldRef : item.ref, {
-            main_image_url: stagedImageUrl(main.path), main_image_thumb_url: null, main_rotation: main.rotation,
+            main_image_url: stagedImageUrl(main.path), main_image_thumb_url: null, main_rotation: main.rotation, main_crop: main.crop,
           }] : null;
         }));
         const thumbByName = new Map(pairs.filter(Boolean));
@@ -3854,6 +3903,16 @@ export default function CatalogueView({
                           // needed, the opaque decoded image just covers it
                           // once painted, purely via stacking order.
                           <div className="sc-gallery-thumb">
+                            {f.main_crop ? (
+                              // SC 261206-1183: main image has a pending
+                              // crop -- show it baked from the full image.
+                              <EditedGalleryThumb
+                                url={f.main_image_url}
+                                rotation={f.main_rotation || 0}
+                                crop={f.main_crop}
+                                alt={f.name}
+                              />
+                            ) : (
                             <img
                               src={f.main_image_thumb_url || f.main_image_url}
                               alt={f.name}
@@ -3879,6 +3938,7 @@ export default function CatalogueView({
                                 e.currentTarget.parentElement?.classList.toggle('sc-thumb-full', full);
                               }}
                             />
+                            )}
                             {/* FIX511.2.0.1 (updated) <action-item-flagging>:
                                 red flag, top-left of the thumbnail. */}
                             {f.is_flagged && (
@@ -4148,7 +4208,7 @@ export default function CatalogueView({
                     setFolderZoomFactor(selectedFolderId, zf).catch(() => {});
                   }
                 }}
-                onMainImageChange={({ url, thumb_url, rotation }) => {
+                onMainImageChange={({ url, thumb_url, rotation, crop }) => {
                   if (selectedFolderId == null) return;
                   setData((prev) =>
                     prev
@@ -4165,6 +4225,7 @@ export default function CatalogueView({
                                   main_image_url: url,
                                   main_image_thumb_url: thumb_url || url,
                                   main_rotation: rotation,
+                                  main_crop: crop ?? null,
                                 }
                               : f,
                           ),

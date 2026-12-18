@@ -876,6 +876,25 @@ body {
   margin-bottom: 0.5rem;
 }
 .sc-gallery-toolbar > .sc-group-selector { flex: 0 0 auto; }
+/* SC 261218-11 Filter by > Flagged checkbox. */
+.sc-gallery-flagged-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* SC 261218-7: Admin/Data Managers click the flag to edit its notes. */
+.sc-viewer-flag-icon.is-editable { cursor: pointer; }
+.users-add-dialog textarea {
+  font: inherit;
+  padding: 0.35rem 0.55rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  resize: vertical;
+}
 /* ddown-property-selector must stay visible all the time -- only the
    strips scroll, not the toolbar row above them. */
 .sc-gallery-scroll {

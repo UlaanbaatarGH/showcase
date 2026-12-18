@@ -3870,6 +3870,14 @@ export default function CatalogueView({
                               onError={(e) => {
                                 if (e.target.src !== f.main_image_url) e.target.src = f.main_image_url;
                               }}
+                              // SC 261218-22: side ratio > 1.3 -> show the
+                              // whole longer side (contain, letterboxed)
+                              // instead of the square crop.
+                              onLoad={(e) => {
+                                const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                                const full = w > 0 && h > 0 && Math.max(w, h) / Math.min(w, h) > 1.3;
+                                e.currentTarget.parentElement?.classList.toggle('sc-thumb-full', full);
+                              }}
                             />
                             {/* FIX511.2.0.1 (updated) <action-item-flagging>:
                                 red flag, top-left of the thumbnail. */}

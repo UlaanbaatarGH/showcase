@@ -1012,6 +1012,11 @@ body {
   object-fit: cover;
   z-index: 1;
 }
+/* SC 261218-22: elongated thumbnail (side ratio > 1.3) shown whole;
+   the bands use the No image background and the spinner is hidden. */
+.sc-gallery-thumb.sc-thumb-full { background: #000; }
+.sc-gallery-thumb.sc-thumb-full img { object-fit: contain; }
+.sc-gallery-thumb.sc-thumb-full::after { display: none; }
 /* Waiting sign while the pic loads: a plain spinner behind the img
    (z-index above), needs no load-state tracking in JS -- once the image
    decodes and paints, its opaque pixels cover the spinner completely on

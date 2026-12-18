@@ -1667,6 +1667,16 @@ body {
      second line, even when the column has plenty of horizontal room. */
   white-space: nowrap;
 }
+/* SC 261206-1284: positioning box for the flag of an item with no image. */
+.sc-viewer-empty-frame {
+  position: relative;
+  align-self: stretch;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 6rem;
+}
 .sc-viewer-empty {
   font-size: 1rem;
   opacity: 0.6;

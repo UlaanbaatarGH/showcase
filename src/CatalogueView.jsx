@@ -3817,7 +3817,15 @@ export default function CatalogueView({
                             )}
                           </div>
                         ) : (
-                          <div className="sc-gallery-cell-blank">{tt('No image')}</div>
+                          <div className="sc-gallery-cell-blank">
+                            {tt('No image')}
+                            {/* SC 261206-1284: flag shown even with no thumbnail. */}
+                            {f.is_flagged && (
+                              <div className="sc-gallery-flag-icon" data-yagu-id="icon-item-flag" title={tt('Flagged')}>
+                                <IconFlag size={12} />
+                              </div>
+                            )}
+                          </div>
                         )}
                         {/* FIX511.2.3 / .2.4 / .2.5: ref, my rating icon,
                             conflict icon -- one caption line. FIX511.4.4:
@@ -4387,10 +4395,14 @@ export default function CatalogueView({
                         </div>
                       </>
                     ) : (
-                      <div className="sc-viewer-empty">
-                        {selectedFolderId == null
-                          ? tt('No item selected.')
-                          : tt('No images in this item.')}
+                      <div className="sc-viewer-empty-frame">
+                        {/* SC 261206-1284: flag shown even with no image. */}
+                        {selectedFolderId != null && renderFlagIcon()}
+                        <div className="sc-viewer-empty">
+                          {selectedFolderId == null
+                            ? tt('No item selected.')
+                            : tt('No images in this item.')}
+                        </div>
                       </div>
                     )}
                   </div>

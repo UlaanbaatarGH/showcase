@@ -25,7 +25,7 @@ import { parseSegment, bucketsWithValues, bucketsFor, NO_VALUE_KEY } from './gro
 import { normalizeGroups } from './grouping/groups.js';
 import { useAuth } from './AuthContext.jsx';
 import {
-  getShowcase, getFolderImages, trackVisit, setFolderZoomFactor, setMyRating, setItemFlag, setItemFlagNotes,
+  getShowcase, getFolderImages, trackVisit, setFolderZoomFactor, setMyRating, setMyComment, setItemFlag, setItemFlagNotes,
   listProjects, saveSetup,
   createFolder, renameFolder, deleteFolder, isLocalModeActive, createLocalProject,
 } from './data/backend.js';
@@ -2592,6 +2592,51 @@ export default function CatalogueView({
     setItemFlagNotes(folderId, notes).catch(() => apply(prev));
   };
 
+  // SC 261219-1 Comment [user]: save the caller's own comment, optimistic.
+  const handleSaveMyComment = (folderId, comment) => {
+    const prevF = (data?.folders ?? []).find((f) => f.id === folderId);
+    const prevComment = prevF?.my_comment ?? '';
+    const next = comment.trim();
+    if (next === prevComment) return;
+    const apply = (v) => setData((d) => ({
+      ...d,
+      folders: (d.folders ?? []).map((f) => (f.id === folderId ? { ...f, my_comment: v } : f)),
+    }));
+    apply(next);
+    setMyComment(folderId, next).catch(() => apply(prevComment));
+  };
+
+  // SC 261219-3 / SC 261219-4: field 'User comment' -- shown, and always
+  // editable (no edition mode needed), only while the caller's rating is
+  // the 'Maybe' rating value (matched on its text, case-insensitive).
+  // SC 261219-2: bold orange, below the image and its caption.
+  const renderUserComment = () => {
+    if (!data?.rating_setup?.enabled) return null;
+    const folder = (data?.folders || []).find((f) => f.id === selectedFolderId);
+    const rvId = folder?.my_rating_value_id;
+    if (rvId == null) return null;
+    const rv = (data?.rating_setup?.values ?? []).find((v) => v.id === rvId);
+    if ((rv?.text ?? '').trim().toLowerCase() !== 'maybe') return null;
+    return (
+      <div className="sc-viewer-user-comment-row" onClick={(e) => e.stopPropagation()}>
+        <textarea
+          key={folder.id}
+          className="sc-viewer-user-comment"
+          data-yagu-id="field-user-comment"
+          rows={1}
+          defaultValue={folder.my_comment ?? ''}
+          placeholder={tt('Comment')}
+          onBlur={(e) => handleSaveMyComment(folder.id, e.target.value)}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur(); }
+            if (e.key === 'Escape') { e.currentTarget.value = folder.my_comment ?? ''; e.currentTarget.blur(); }
+          }}
+        />
+      </div>
+    );
+  };
+
   // FIX520.2.4 / FIX525.4.4 <icon-rating>: null whenever rating is off or
   // the caller has no rating entered for the current item.
   const renderRatingIcon = () => {
@@ -4522,6 +4567,8 @@ export default function CatalogueView({
                                   {formatImgSizeInfo(curImgSizeInfo)}
                                 </div>
                               )}
+                              {/* SC 261206-1269: {user-comment} below {caption}. */}
+                              {renderUserComment()}
                             </div>
                             {mainImgLoading && <div className="sc-viewer-img-spinner" />}
                             {renderRatingIcon()}
@@ -5029,6 +5076,8 @@ export default function CatalogueView({
                   {formatImgSizeInfo(curImgSizeInfo)}
                 </div>
               )}
+              {/* SC 261206-1269: same {user-comment} line in fullscreen. */}
+              {renderUserComment()}
             </div>
             {fsImgLoading && <div className="sc-viewer-img-spinner" />}
             {renderRatingIcon()}

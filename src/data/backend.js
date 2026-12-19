@@ -80,6 +80,7 @@ export const updateImage = impl.updateImage;
 export const replaceImageBytes = impl.replaceImageBytes;
 export const setFolderZoomFactor = impl.setFolderZoomFactor;
 export const setMyRating = impl.setMyRating || (() => Promise.reject(new Error('setMyRating: online only')));
+export const setMyComment = impl.setMyComment || (() => Promise.reject(new Error('setMyComment: online only')));
 export const setItemFlag = impl.setItemFlag || (() => Promise.reject(new Error('setItemFlag: online only')));
 export const setItemFlagNotes = impl.setItemFlagNotes || (() => Promise.reject(new Error('setItemFlagNotes: online only')));
 export const updateFolderImage = impl.updateFolderImage;

@@ -3812,3 +3812,29 @@ body {
 @media (max-width: 700px) {
   .lang-labels-body { grid-template-columns: 1fr; height: auto; }
 }
+
+/* SC 261219-2 / SC 261219-3: field 'User comment', bold orange, below the caption. */
+.sc-viewer-user-comment-row {
+  display: block;
+  text-align: center;
+}
+.sc-viewer-user-comment {
+  display: inline-block;
+  width: min(40rem, 90%);
+  color: #ff8c00;
+  font-weight: 700;
+  font-size: 1rem;
+  font-family: inherit;
+  text-align: center;
+  background: transparent;
+  border: 1px dashed rgba(255, 140, 0, 0.45);
+  border-radius: 4px;
+  padding: 0.2rem 0.4rem;
+  resize: vertical;
+  field-sizing: content;
+}
+.sc-viewer-user-comment:focus {
+  outline: none;
+  border-style: solid;
+  border-color: #ff8c00;
+}

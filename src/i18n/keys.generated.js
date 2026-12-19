@@ -404,6 +404,7 @@ export const GENERATED_KEYS = [
   { key: "Click to view full screen — swipe left/right to navigate", section: "502. Catalogue view" },
   { key: "Columns", section: "502. Catalogue view" },
   { key: "Commands ▾", section: "502. Catalogue view" },
+  { key: "Comment", section: "502. Catalogue view" },
   { key: "Confirm", section: "502. Catalogue view" },
   { key: "Confirm deletion of items {items}", section: "502. Catalogue view" },
   { key: "Create", section: "502. Catalogue view" },

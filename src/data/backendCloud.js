@@ -230,6 +230,9 @@ export default {
   // caller's own rating for this item. Returns { folder_id, rating_value_id }.
   setMyRating: (folderId, ratingValueId) =>
     call(`/api/folders/${encodeURIComponent(folderId)}/rating`, { method: 'POST', body: { rating_value_id: ratingValueId } }),
+  // SC 261219-1: set the caller's own Comment [user] ('' clears it).
+  setMyComment: (folderId, comment) =>
+    call(`/api/folders/${encodeURIComponent(folderId)}/comment`, { method: 'POST', body: { comment } }),
   // FIX525.3.5 / <action-item-flagging>: set or clear the item's flag.
   // Admin/Data-Manager only server-side. Returns { folder_id, is_flagged }.
   // SC 261206-1284: notes (optional) is sent with the flag, e.g. '' to

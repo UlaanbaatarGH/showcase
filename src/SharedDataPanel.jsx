@@ -10,6 +10,7 @@ import {
 } from './data/backend.js';
 import { IconAdd, IconDelete } from './Icons.jsx';
 import { useT } from './i18n/i18n.jsx';
+import SharedTablesTab from './SharedTablesTab.jsx';
 
 // FIX415 <panel-shared-data>: admin-defined global properties, each
 // with a list of values. Left: properties; right: values of the
@@ -18,6 +19,8 @@ import { useT } from './i18n/i18n.jsx';
 // FIX415.1: names unique, values unique within a property
 // (case-insensitive) — the backend rejects duplicates with 409 and
 // the row reverts, showing the error.
+// SC 261206-899 / SC 261220-7: two tabs, Properties (FIX415 content)
+// and Tables (SharedTablesTab.jsx).
 
 function EditableRow({ text, selected, onSelect, onSave, onDelete, deleteTitle }) {
   const [draft, setDraft] = useState(text);
@@ -108,6 +111,7 @@ export default function SharedDataPanel({ onClose }) {
   const [items, setItems] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [error, setError] = useState(null);
+  const [tab, setTab] = useState('properties');
 
   useEffect(() => {
     listSharedData()
@@ -196,11 +200,24 @@ export default function SharedDataPanel({ onClose }) {
           <h2>{t('Shared data')}</h2>
           <button type="button" className="btn-link" onClick={onClose}>{t('Close')}</button>
         </header>
+        <div className="setup-tabs shared-tabs">
+          <button
+            type="button"
+            className={tab === 'properties' ? 'active' : ''}
+            onClick={() => { setError(null); setTab('properties'); }}
+          >{t('Properties')}</button>
+          <button
+            type="button"
+            className={tab === 'tables' ? 'active' : ''}
+            onClick={() => { setError(null); setTab('tables'); }}
+          >{t('Tables')}</button>
+        </div>
         {error && <div className="visits-err">{error}</div>}
-        {items === null && !error && <div className="visits-loading">{t('Loading…')}</div>}
-        {items !== null && (
+        {tab === 'tables' && <SharedTablesTab onError={setError} />}
+        {tab === 'properties' && items === null && !error && <div className="visits-loading">{t('Loading…')}</div>}
+        {tab === 'properties' && items !== null && (
           <div className="shared-body">
-            {/* FIX415.2.1 <list-shared-property>: shared properties. */}
+            {/* FIX415.2.1 / SC 261206-903 <list-shared-property>: shared properties. */}
             <section className="shared-col">
               <h3>{t('Properties')}</h3>
               <AddRow placeholder={t('New property')} onAdd={addProperty} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import HomeView from './HomeView.jsx';
 import CatalogueView from './CatalogueView.jsx';
 import MyRatingsView from './MyRatingsView.jsx';
+import SharedTableView from './SharedTableView.jsx';
 import { AuthProvider, useAuth } from './AuthContext.jsx';
 import { LanguageProvider, useT } from './i18n/i18n.jsx';
 import { navigate, parseLocation, projectSlug } from './router.js';
@@ -81,6 +82,10 @@ function AppBody() {
   const [projectName, setProjectName] = useState(null);
   const [ratingEnabled, setRatingEnabled] = useState(false);
   const [isRegisteredRater, setIsRegisteredRater] = useState(false);
+  // SC 261220-1: shared tables visible in this project as a View
+  // ('table:{id}' in projectView, SC 261220-4).
+  const [projectId, setProjectId] = useState(null);
+  const [sharedTables, setSharedTables] = useState([]);
 
   // Leaving the home page (or signing out) closes the cross-project view.
   useEffect(() => {
@@ -111,6 +116,8 @@ function AppBody() {
     setProjectName(null);
     setRatingEnabled(false);
     setIsRegisteredRater(false);
+    setProjectId(null);
+    setSharedTables([]);
   }, [route.slug]);
 
   if (isLocalApp && !startModeChosen) {
@@ -155,6 +162,22 @@ function AppBody() {
   }
 
   // route.view === 'project'
+  // SC 261220-4 Shared table View panel.
+  if (projectView.startsWith('table:') && projectId != null) {
+    return (
+      <SharedTableView
+        projectId={projectId}
+        tableId={Number(projectView.slice(6))}
+        projectName={projectName}
+        ratingEnabled={ratingEnabled}
+        isRegisteredRater={isRegisteredRater}
+        sharedTables={sharedTables}
+        onNavigateHome={() => navigate('/')}
+        currentView={projectView}
+        onSwitchView={setProjectView}
+      />
+    );
+  }
   if (projectView === 'my-ratings') {
     return (
       <MyRatingsView
@@ -162,6 +185,7 @@ function AppBody() {
         projectName={projectName}
         ratingEnabled={ratingEnabled}
         isRegisteredRater={isRegisteredRater}
+        sharedTables={sharedTables}
         onNavigateHome={() => navigate('/')}
         currentView={projectView}
         onSwitchView={setProjectView}
@@ -178,10 +202,13 @@ function AppBody() {
       initialProjectName={projectName}
       initialRatingEnabled={ratingEnabled}
       initialIsRegisteredRater={isRegisteredRater}
-      onProjectLoaded={(name, enabled, registeredRater) => {
+      initialSharedTables={sharedTables}
+      onProjectLoaded={(name, enabled, registeredRater, project) => {
         setProjectName(name);
         setRatingEnabled(enabled);
         setIsRegisteredRater(registeredRater);
+        setProjectId(project?.id ?? null);
+        setSharedTables(project?.shared_tables ?? []);
       }}
     />
   );

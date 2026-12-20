@@ -27,7 +27,7 @@ import { useT } from './i18n/i18n.jsx';
 // FIX503.4.5) and lists them below the rating values; one or several can
 // be selected (all selected on opening). Rating values are matched across
 // projects by icon, since each project defines its own <table-rating-values>.
-export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegisteredRater, onNavigateHome, currentView, onSwitchView, crossProject = false }) {
+export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegisteredRater, sharedTables = [], onNavigateHome, currentView, onSwitchView, crossProject = false }) {
   // FIX509 i18n
   const t = useT('700. My ratings view');
   const { profile } = useAuth();
@@ -281,6 +281,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
           onSwitchView={onSwitchView}
           ratingEnabled={crossProject ? false : ratingEnabled}
           isRegisteredRater={isRegisteredRater}
+          sharedTables={crossProject ? [] : sharedTables}
         />
         <span className="sc-topbar-spacer" />
         <ProjectHeaderRight />

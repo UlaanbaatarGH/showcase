@@ -174,6 +174,22 @@ export default {
     call(`/api/admin/shared-data/values/${id}`, { method: 'PATCH', body: { value } }),
   deleteSharedValue: (id) =>
     call(`/api/admin/shared-data/values/${id}`, { method: 'DELETE' }),
+  // SC 261219-6 Shared data tables (Google sheets). Admin writes
+  // return { items } = the refreshed table list (no table content).
+  listSharedTables: () => call('/api/admin/shared-tables'),
+  createSharedTable: (name) =>
+    call('/api/admin/shared-tables', { method: 'POST', body: { name } }),
+  // body: any of { name, url, project_ids }
+  updateSharedTable: (id, body) =>
+    call(`/api/admin/shared-tables/${id}`, { method: 'PATCH', body }),
+  deleteSharedTable: (id) =>
+    call(`/api/admin/shared-tables/${id}`, { method: 'DELETE' }),
+  // SC 261220-2: { columns: [string], rows: [[string]] }
+  importSharedTable: (id, table) =>
+    call(`/api/admin/shared-tables/${id}/import`, { method: 'POST', body: table }),
+  // SC 261220-4: one table's content, for a project it is visible in.
+  getProjectSharedTable: (projectId, tableId) =>
+    call(`/api/projects/${projectId}/shared-tables/${tableId}`),
   // FIX509 <panel-language-setup>: language list (public read,
   // admin-only writes).
   listLanguages: () => call('/api/languages'),

@@ -63,6 +63,13 @@ export const deleteSharedProperty = impl.deleteSharedProperty;
 export const createSharedValue = impl.createSharedValue;
 export const updateSharedValue = impl.updateSharedValue;
 export const deleteSharedValue = impl.deleteSharedValue;
+// SC 261219-6 shared data tables
+export const listSharedTables = impl.listSharedTables;
+export const createSharedTable = impl.createSharedTable;
+export const updateSharedTable = impl.updateSharedTable;
+export const deleteSharedTable = impl.deleteSharedTable;
+export const importSharedTable = impl.importSharedTable;
+export const getProjectSharedTable = impl.getProjectSharedTable;
 export const listLanguages = impl.listLanguages;
 export const createLanguage = impl.createLanguage;
 export const updateLanguage = impl.updateLanguage;

@@ -286,6 +286,7 @@ function ClearFlagDialog({ notes, onCancel, onClear }) {
 export default function CatalogueView({
   slug, initialItemId, onNavigateHome, currentView, onSwitchView,
   initialProjectName, initialRatingEnabled, initialIsRegisteredRater, onProjectLoaded,
+  initialSharedTables,
 }) {
   // signOut moved into ProjectHeaderRight (own useAuth() call) since the
   // sign-out button lives there now — profile is still needed here for
@@ -1413,7 +1414,7 @@ export default function CatalogueView({
         // `raters` is the enabled state, no separate flag to check.
         const registeredRater = (d.rating_setup?.raters ?? [])
           .some((r) => r.user_id === profile?.id);
-        onProjectLoaded?.(d.project?.name, !!d.rating_setup?.enabled, registeredRater);
+        onProjectLoaded?.(d.project?.name, !!d.rating_setup?.enabled, registeredRater, d.project);
       })
       .catch((e) => setError(e.message || String(e)));
     // FIX503.4.1: re-fetch on sign-in/sign-out too — the response
@@ -2912,6 +2913,7 @@ export default function CatalogueView({
               onSwitchView={onSwitchView}
               ratingEnabled={initialRatingEnabled}
               isRegisteredRater={initialIsRegisteredRater}
+              sharedTables={initialSharedTables}
               showAs={showAs}
               onShowAsChange={setShowAs}
             />
@@ -3302,6 +3304,7 @@ export default function CatalogueView({
               onSwitchView={onSwitchView}
               ratingEnabled={!!data?.rating_setup?.enabled}
               isRegisteredRater={isRegisteredRater}
+              sharedTables={data.project?.shared_tables}
               showAs={showAs}
               onShowAsChange={setShowAs}
             />

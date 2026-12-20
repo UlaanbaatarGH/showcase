@@ -3723,6 +3723,25 @@ body {
   cursor: pointer;
 }
 .shared-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+/* SC 261206-899 / SC 261220-7: Properties | Tables tabs. */
+.shared-tabs { margin-bottom: 0.6rem; }
+.shared-row-static { cursor: pointer; padding: 0.4rem 0.3rem; }
+.shared-row-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
+.shared-field { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--color-text-muted); }
+.shared-field input[type='text'] {
+  font: inherit; font-size: 0.9rem; color: var(--color-text); background: transparent;
+  border: 1px solid var(--color-border); border-radius: 4px; padding: 0.25rem 0.4rem;
+}
+.shared-meta { font-size: 0.8rem; color: var(--color-text-muted); }
+.shared-projects li label { display: flex; align-items: center; gap: 0.4rem; color: var(--color-text); font-size: 0.9rem; padding: 0.1rem 0; }
+
+/* SC 261220-4 Shared table View panel: read-only table. */
+.shared-table-view { padding: 0.75rem 1rem; overflow: auto; flex: 1; min-height: 0; }
+.shared-table-toolbar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; font-size: 0.85rem; color: var(--color-text-muted); }
+.shared-table-grid { border-collapse: collapse; font-size: 0.85rem; }
+.shared-table-grid th,
+.shared-table-grid td { border: 1px solid var(--color-border); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+.shared-table-grid th { position: sticky; top: 0; background: var(--color-bg-lighter); font-weight: 600; }
 
 /* SC 261217-2 <panel-languages>: Admin menu popup. Sections list on
    the left, translations on the right; search hits in orange. */

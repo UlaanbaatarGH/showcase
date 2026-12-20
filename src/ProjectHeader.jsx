@@ -22,13 +22,14 @@ import { useT } from './i18n/i18n.jsx';
 // undefined for MyRatingsView's caller, which just never renders this.
 export function ProjectHeaderLeft({
   projectName, onNavigateHome, currentView, onSwitchView, ratingEnabled, isRegisteredRater,
-  showAs, onShowAsChange,
+  showAs, onShowAsChange, sharedTables = [],
 }) {
   // FIX509 i18n
   const t = useT('503. Catalogue header panel');
   const { profile } = useAuth();
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const viewMenuRef = useRef(null);
+  const canRateView = !!(profile && ratingEnabled && (isRegisteredRater || profile.is_admin));
 
   useEffect(() => {
     if (!viewMenuOpen) return;
@@ -69,7 +70,11 @@ export function ProjectHeaderLeft({
           gone) — otherwise there's nothing to show in My ratings, and
           (for a non-admin rater) per the backend's own set_item_rating
           check they couldn't rate anything from it either. */}
-      {profile && ratingEnabled && (isRegisteredRater || profile.is_admin) && (
+      {/* SC 261206-902 / SC 261220-1: each shared table visible in the
+          project adds a View named after the table, so the menu also
+          shows when there is at least one; Catalogue and My ratings keep
+          their own gate. */}
+      {(canRateView || sharedTables.length > 0) && (
         <div className="sc-menu" data-yagu-id="menu-view" ref={viewMenuRef}>
           <button
             type="button"
@@ -90,7 +95,7 @@ export function ProjectHeaderLeft({
                 >
                   {currentView === 'catalogue' ? '✓ ' : ''}{t('Catalogue')}</button>
               </li>
-              <li>
+              {canRateView && <li>
                 {/* FIX503.2.10.2.2 + FIX503.3.7 <menu-view-my-ratings>. */}
                 <button
                   type="button"
@@ -99,7 +104,19 @@ export function ProjectHeaderLeft({
                   onClick={() => { setViewMenuOpen(false); onSwitchView('my-ratings'); }}
                 >
                   {currentView === 'my-ratings' ? '✓ ' : ''}{t('My ratings')}</button>
-              </li>
+              </li>}
+              {/* SC 261220-4 Shared table View panel, one per table. */}
+              {sharedTables.map((tb) => (
+                <li key={`table-${tb.id}`}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-yagu-id="menu-view-shared-table"
+                    onClick={() => { setViewMenuOpen(false); onSwitchView(`table:${tb.id}`); }}
+                  >
+                    {currentView === `table:${tb.id}` ? '✓ ' : ''}{tb.name}</button>
+                </li>
+              ))}
             </ul>
           )}
         </div>

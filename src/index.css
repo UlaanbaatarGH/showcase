@@ -3861,3 +3861,50 @@ body {
 /* SC 261221-1 App banner: 'View' label before the selected-view dropdown. */
 .sc-view-label { font-size: 0.9rem; color: var(--color-text-muted); margin-right: 0; }
 .sc-view-label + .sc-menu-trigger { padding-left: 0.3em; }
+
+/* SC 261221-6 / 261221-7 search bar in the Customized App banner. */
+.shared-search { display: flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; color: var(--color-text-muted); }
+.shared-search input {
+  width: 11rem; font: inherit; color: var(--color-text); background: transparent;
+  border: 1px solid var(--color-border); border-radius: 4px; padding: 0.2rem 0.4rem;
+}
+.shared-search-n { min-width: 1.2rem; text-align: center; color: var(--color-text); }
+.shared-search-nav {
+  background: none; border: none; color: var(--color-text); cursor: pointer;
+  padding: 0 0.15rem; font-size: 0.85rem; line-height: 1;
+}
+.shared-search-nav:disabled { opacity: 0.35; cursor: default; }
+/* SC 261221-13: occurrences in orange, the current one outlined. */
+.shared-search-hit { background: #ff9800; color: #000; border-radius: 2px; padding: 0 1px; }
+.shared-table-grid td.shared-search-current { outline: 2px solid #ff9800; outline-offset: -2px; }
+/* SC 261221-14 selected rows. */
+.shared-table-grid tbody tr { cursor: default; user-select: none; }
+.shared-table-grid tbody tr.selected td { background: rgba(255, 255, 255, 0.12); }
+/* SC 261221-15 column knob + Filter & sort panel. */
+.shared-th { display: flex; align-items: center; gap: 0.3rem; justify-content: space-between; }
+.shared-th-knob {
+  background: none; border: none; color: var(--color-text-muted); cursor: pointer;
+  padding: 0 0.15rem; font-size: 0.8rem; line-height: 1;
+}
+.shared-th-knob.active { color: #ff9800; }
+.shared-table-grid th.panel-open { z-index: 3; }
+.shared-filter-panel {
+  position: absolute; top: 100%; left: 0; z-index: 4; min-width: 14rem; max-width: 22rem;
+  display: flex; flex-direction: column; gap: 0.3rem; padding: 0.5rem;
+  background: var(--color-bg-light); border: 1px solid var(--color-border); border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); font-weight: 400; color: var(--color-text);
+}
+.shared-filter-panel > button {
+  text-align: left; background: none; border: 1px solid transparent; border-radius: 4px;
+  color: var(--color-text); padding: 0.2rem 0.4rem; cursor: pointer; font: inherit;
+}
+.shared-filter-panel > button:hover { background: var(--color-bg-lighter); }
+.shared-filter-panel > button.active { border-color: #ff9800; }
+.shared-filter-panel input[type='text'] {
+  font: inherit; color: var(--color-text); background: transparent;
+  border: 1px solid var(--color-border); border-radius: 4px; padding: 0.2rem 0.4rem;
+}
+.shared-filter-all { display: flex; gap: 0.75rem; }
+.shared-filter-values { list-style: none; margin: 0; padding: 0; max-height: 16rem; overflow: auto; }
+.shared-filter-values label { display: flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0; white-space: nowrap; }
+.shared-filter-more { color: var(--color-text-muted); font-size: 0.8rem; }

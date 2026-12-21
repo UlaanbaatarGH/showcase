@@ -423,7 +423,11 @@ export default function SharedTableView({
               <input
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  // SC 261221-17: clearing the text hides counts and navigation.
+                  if (!e.target.value.trim()) { setSearched(''); setCurrent(null); }
+                }}
                 onKeyDown={onSearchKey}
               />
               {/* SC 261221-7: 'x' clears the field and the highlights. */}
@@ -437,12 +441,17 @@ export default function SharedTableView({
                 >✕</button>
               )}
             </span>
-            {q && <span className="shared-search-n" title={t('Occurrences before')}>{before}</span>}
-            {/* SC 261221-11 previous: left triangle icon. */}
-            <button type="button" className="shared-search-nav" title={t('Previous occurrence')} aria-label={t('Previous occurrence')} disabled={!matches.length} onClick={prev}>◀</button>
-            {/* SC 261221-12 next: right triangle icon. */}
-            <button type="button" className="shared-search-nav" title={t('Next occurrence')} aria-label={t('Next occurrence')} disabled={!matches.length} onClick={next}>▶</button>
-            {q && <span className="shared-search-n" title={t('Occurrences after')}>{after}</span>}
+            {/* SC 261221-17: counts and navigation only after Enter on a text. */}
+            {q && (
+              <>
+                <span className="shared-search-n" title={t('Occurrences before')}>{before}</span>
+                {/* SC 261221-11 previous: left triangle icon. */}
+                <button type="button" className="shared-search-nav" title={t('Previous occurrence')} aria-label={t('Previous occurrence')} disabled={!matches.length} onClick={prev}>◀</button>
+                {/* SC 261221-12 next: right triangle icon. */}
+                <button type="button" className="shared-search-nav" title={t('Next occurrence')} aria-label={t('Next occurrence')} disabled={!matches.length} onClick={next}>▶</button>
+                <span className="shared-search-n" title={t('Occurrences after')}>{after}</span>
+              </>
+            )}
           </div>
         )}
         {/* SC 261221-1 App banner: Admin / Setup in every view. */}

@@ -71,28 +71,31 @@ export default function SharedTableView({
           sharedTables={sharedTables}
         />
         <span className="sc-topbar-spacer" />
+        {/* SC 261221-4 Customized App banner: {view-specific1} nothing;
+            {view-specific2} {last-import-date} {n}rows {n}columns [Import]. */}
+        {table && (
+          <span className="shared-table-info">
+            {table.imported_at
+              ? t('{date} {rows} rows {cols} columns', {
+                date: new Date(table.imported_at).toLocaleString(),
+                rows: table.rows.length,
+                cols: table.columns.length,
+              })
+              : t('Not imported yet')}
+          </span>
+        )}
+        {/* SC 261221-5 Import, admin only (261220-2 is the same action). */}
+        {table?.can_import && (
+          <button type="button" className="sc-menu-trigger" disabled={importing} onClick={runImport}>
+            {importing ? t('Importing…') : t('Import')}
+          </button>
+        )}
         {/* SC 261221-1 App banner: Admin / Setup in every view. */}
         <ProjectHeaderRight {...bannerRight} />
       </div>
+      {/* SC 261221-3 View layout: Customized App banner above the
+          Shared Table panel (SC 261220-4), the read-only grid. */}
       <div className="shared-table-view">
-        <div className="shared-table-toolbar">
-          <strong>{table?.name ?? sharedTables?.find((x) => x.id === tableId)?.name}</strong>
-          {table && (
-            <span>
-              {table.imported_at
-                ? t('{n} rows, imported {date}', {
-                  n: table.rows.length,
-                  date: new Date(table.imported_at).toLocaleString(),
-                })
-                : t('Not imported yet.')}
-            </span>
-          )}
-          {table?.can_import && (
-            <button type="button" className="sc-menu-trigger" disabled={importing} onClick={runImport}>
-              {importing ? t('Importing…') : t('Import')}
-            </button>
-          )}
-        </div>
         {error && <div className="sc-viewer-err">{error}</div>}
         {!table && !error && <div className="sc-catalogue-loading">{t('Loading…')}</div>}
         {table && table.columns.length > 0 && (

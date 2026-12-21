@@ -30,13 +30,43 @@ function Highlighted({ text, query }) {
   return out;
 }
 
-// SC 261221-15 Filter & sort panel of one column: sort ascending /
-// descending, then a checklist of the column's distinct values (with a
-// box to narrow the list, All / None). Applies on each change.
-function FilterSortPanel({ values, allowed, sortDir, onSort, onFilter, onClose }) {
+// SC 261221-15 > / < comparison: as numbers when both sides read as
+// numbers, otherwise alphabetically.
+const asNum = (v) => {
+  const s = String(v ?? '').trim().replace(',', '.');
+  if (s === '') return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+};
+const cmpValues = (a, b) => {
+  const x = asNum(a);
+  const y = asNum(b);
+  return x != null && y != null ? x - y : collator.compare(String(a ?? ''), String(b ?? ''));
+};
+
+// A column filter: { values: [..] | null, presence: 'all'|'has'|'none',
+// gt: '', lt: '' }; all its conditions apply together.
+const EMPTY_FILTER = { values: null, presence: 'all', gt: '', lt: '' };
+const isActive = (f) => !!f && (f.values != null || f.presence !== 'all' || f.gt !== '' || f.lt !== '');
+function passes(cell, f) {
+  const v = cell ?? '';
+  const has = v.trim() !== '';
+  if (f.values && !f.values.has(v)) return false;
+  if (f.presence === 'has' && !has) return false;
+  if (f.presence === 'none' && has) return false;
+  if (f.gt !== '' && (!has || cmpValues(v, f.gt) <= 0)) return false;
+  if (f.lt !== '' && (!has || cmpValues(v, f.lt) >= 0)) return false;
+  return true;
+}
+
+// SC 261221-15 Filter & sort panel of one column: sort, then filter by
+// 1..N specific values, has value / has no value, > value, < value.
+// Applies on each change; Clear resets the column.
+function FilterSortPanel({ values, filter, sortDir, onSort, onFilter, onClose }) {
   const t = useT('415. Shared table view');
   const [find, setFind] = useState('');
   const ref = useRef(null);
+  const f = filter || EMPTY_FILTER;
   useEffect(() => {
     const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); };
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -47,19 +77,22 @@ function FilterSortPanel({ values, allowed, sortDir, onSort, onFilter, onClose }
       document.removeEventListener('keydown', onKey);
     };
   }, [onClose]);
+  const set = (patch) => onFilter({ ...f, ...patch });
+  const allowed = f.values ? new Set(f.values) : null;
   const shown = find
     ? values.filter((v) => v.toLowerCase().includes(find.toLowerCase()))
     : values;
   const isOn = (v) => !allowed || allowed.has(v);
+  const setValues = (next) => set({ values: next.size === values.length ? null : [...next] });
   const toggle = (v) => {
     const next = new Set(allowed || values);
     if (next.has(v)) next.delete(v); else next.add(v);
-    onFilter(next.size === values.length ? null : next);
+    setValues(next);
   };
   const setShown = (on) => {
     const next = new Set(allowed || values);
     for (const v of shown) { if (on) next.add(v); else next.delete(v); }
-    onFilter(next.size === values.length ? null : next);
+    setValues(next);
   };
   return (
     <div className="shared-filter-panel" ref={ref} onClick={(e) => e.stopPropagation()}>
@@ -69,6 +102,21 @@ function FilterSortPanel({ values, allowed, sortDir, onSort, onFilter, onClose }
       <button type="button" className={sortDir === 'desc' ? 'active' : ''} onClick={() => onSort(sortDir === 'desc' ? null : 'desc')}>
         {t('Sort Z → A')}
       </button>
+      {/* has value / has no value */}
+      <div className="shared-filter-presence">
+        {[['all', t('All')], ['has', t('Has value')], ['none', t('Has no value')]].map(([k, label]) => (
+          <label key={k}>
+            <input type="radio" checked={f.presence === k} onChange={() => set({ presence: k })} />
+            {label}
+          </label>
+        ))}
+      </div>
+      {/* > value, < value */}
+      <div className="shared-filter-range">
+        <label>&gt; <input type="text" value={f.gt} onChange={(e) => set({ gt: e.target.value })} /></label>
+        <label>&lt; <input type="text" value={f.lt} onChange={(e) => set({ lt: e.target.value })} /></label>
+      </div>
+      {/* 1..N specific values */}
       <input
         type="text"
         value={find}
@@ -78,6 +126,8 @@ function FilterSortPanel({ values, allowed, sortDir, onSort, onFilter, onClose }
       <div className="shared-filter-all">
         <button type="button" className="btn-link" onClick={() => setShown(true)}>{t('All')}</button>
         <button type="button" className="btn-link" onClick={() => setShown(false)}>{t('None')}</button>
+        <span className="sc-topbar-spacer" />
+        <button type="button" className="btn-link" disabled={!isActive(f)} onClick={() => onFilter(null)}>{t('Clear')}</button>
       </div>
       <ul className="shared-filter-values">
         {shown.slice(0, 1000).map((v) => (
@@ -94,6 +144,18 @@ function FilterSortPanel({ values, allowed, sortDir, onSort, onFilter, onClose }
   );
 }
 
+// SC 261221-15: last filters and sort kept in the browser local
+// storage, per shared table.
+const storeKey = (tableId) => `sc-shared-table-filters:${tableId}`;
+function loadStored(tableId) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(storeKey(tableId)) || 'null');
+    return { filters: raw?.filters || {}, sort: raw?.sort || null };
+  } catch {
+    return { filters: {}, sort: null };
+  }
+}
+
 export default function SharedTableView({
   projectId, tableId, projectName, ratingEnabled, isRegisteredRater, sharedTables, bannerRight = {},
   onNavigateHome, currentView, onSwitchView,
@@ -103,10 +165,10 @@ export default function SharedTableView({
   const [table, setTable] = useState(null);
   const [error, setError] = useState(null);
   const [importing, setImporting] = useState(false);
-  // SC 261221-15: per column, the allowed values (null = no filter);
-  // one sort column at a time.
-  const [filters, setFilters] = useState({});
-  const [sort, setSort] = useState(null); // { col, dir }
+  // SC 261221-15: per column filter (see passes), one sort column at a
+  // time; restored from local storage.
+  const [filters, setFilters] = useState(() => loadStored(tableId).filters);
+  const [sort, setSort] = useState(() => loadStored(tableId).sort); // { col, dir }
   const [panelCol, setPanelCol] = useState(null);
   // SC 261221-14: selected rows (original row indexes) and the last
   // clicked one (Shift-Click anchor, search start).
@@ -128,8 +190,9 @@ export default function SharedTableView({
 
   useEffect(() => {
     setTable(null);
-    setFilters({});
-    setSort(null);
+    const stored = loadStored(tableId);
+    setFilters(stored.filters);
+    setSort(stored.sort);
     setPanelCol(null);
     setSelected(new Set());
     setAnchor(null);
@@ -172,6 +235,12 @@ export default function SharedTableView({
 
   const rows = table?.rows || [];
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(storeKey(tableId), JSON.stringify({ filters, sort }));
+    } catch { /* storage full or disabled */ }
+  }, [tableId, filters, sort]);
+
   // SC 261221-15: distinct values per column, for the filter checklist.
   const distinct = useMemo(() => {
     if (panelCol == null) return [];
@@ -181,12 +250,14 @@ export default function SharedTableView({
   // Displayed rows: original indexes, filtered then sorted.
   const view = useMemo(() => {
     let idx = rows.map((_, i) => i);
-    for (const [c, allowed] of Object.entries(filters)) {
-      if (allowed) idx = idx.filter((i) => allowed.has(rows[i][c] ?? ''));
+    for (const [c, f] of Object.entries(filters)) {
+      if (!isActive(f)) continue;
+      const cf = { ...f, values: f.values ? new Set(f.values) : null };
+      idx = idx.filter((i) => passes(rows[i][c], cf));
     }
     if (sort) {
       const m = sort.dir === 'asc' ? 1 : -1;
-      idx.sort((a, b) => m * collator.compare(rows[a][sort.col] ?? '', rows[b][sort.col] ?? '') || a - b);
+      idx.sort((a, b) => m * cmpValues(rows[a][sort.col], rows[b][sort.col]) || a - b);
     }
     return idx;
   }, [rows, filters, sort]);
@@ -282,7 +353,11 @@ export default function SharedTableView({
     setCurrent(null);
   };
 
-  const setColFilter = (c, allowed) => setFilters((f) => ({ ...f, [c]: allowed }));
+  const setColFilter = (c, f) => setFilters((all) => {
+    const next = { ...all };
+    if (f && isActive(f)) next[c] = f; else delete next[c];
+    return next;
+  });
   const setColSort = (c, dir) => setSort(dir ? { col: c, dir } : null);
 
   return (
@@ -324,12 +399,24 @@ export default function SharedTableView({
         {table && (
           <div className="shared-search">
             <span>{t('Search')}</span>
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={onSearchKey}
-            />
+            <span className="shared-search-box">
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={onSearchKey}
+              />
+              {/* SC 261221-7: 'x' clears the field and the highlights. */}
+              {(query || searched) && (
+                <button
+                  type="button"
+                  className="shared-search-clear"
+                  title={t('Clear search')}
+                  aria-label={t('Clear search')}
+                  onClick={() => { setQuery(''); setSearched(''); setCurrent(null); }}
+                >✕</button>
+              )}
+            </span>
             {q && <span className="shared-search-n" title={t('Occurrences before')}>{before}</span>}
             {/* SC 261221-11 previous: left triangle icon. */}
             <button type="button" className="shared-search-nav" title={t('Previous occurrence')} aria-label={t('Previous occurrence')} disabled={!matches.length} onClick={prev}>◀</button>
@@ -351,7 +438,7 @@ export default function SharedTableView({
             <thead>
               <tr>
                 {table.columns.map((c, i) => {
-                  const active = !!filters[i] || sort?.col === i;
+                  const active = isActive(filters[i]) || sort?.col === i;
                   return (
                     <th key={i} className={panelCol === i ? 'panel-open' : undefined}>
                       <span className="shared-th">
@@ -371,7 +458,7 @@ export default function SharedTableView({
                       {panelCol === i && (
                         <FilterSortPanel
                           values={distinct}
-                          allowed={filters[i] || null}
+                          filter={filters[i] || null}
                           sortDir={sort?.col === i ? sort.dir : null}
                           onSort={(dir) => setColSort(i, dir)}
                           onFilter={(allowed) => setColFilter(i, allowed)}

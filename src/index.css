@@ -3881,7 +3881,8 @@ body {
 .shared-table-grid tbody tr { cursor: default; user-select: none; }
 .shared-table-grid tbody tr.selected td { background: rgba(255, 255, 255, 0.12); }
 /* SC 261221-15 column knob + Filter & sort panel. */
-.shared-th { display: flex; align-items: center; gap: 0.3rem; justify-content: space-between; }
+/* SC 261221-15: knob placed at the end of the column name. */
+.shared-th { display: inline-flex; align-items: center; gap: 0.25rem; }
 .shared-th-knob {
   background: none; border: none; color: var(--color-text-muted); cursor: pointer;
   padding: 0 0.15rem; font-size: 0.8rem; line-height: 1;
@@ -3908,3 +3909,18 @@ body {
 .shared-filter-values { list-style: none; margin: 0; padding: 0; max-height: 16rem; overflow: auto; }
 .shared-filter-values label { display: flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0; white-space: nowrap; }
 .shared-filter-more { color: var(--color-text-muted); font-size: 0.8rem; }
+
+/* SC 261221-7 'x' clear inside the search box. */
+.shared-search-box { position: relative; display: inline-flex; align-items: center; }
+.shared-search-box input { padding-right: 1.4rem; }
+.shared-search-clear {
+  position: absolute; right: 0.25rem; background: none; border: none; cursor: pointer;
+  color: var(--color-text-muted); font-size: 0.8rem; line-height: 1; padding: 0;
+}
+.shared-search-clear:hover { color: var(--color-text); }
+/* SC 261221-15 has value / has no value, > / < value. */
+.shared-filter-presence { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.shared-filter-presence label { display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+.shared-filter-range { display: flex; gap: 0.5rem; }
+.shared-filter-range label { display: flex; align-items: center; gap: 0.25rem; flex: 1; }
+.shared-filter-range input { width: 100%; min-width: 0; }

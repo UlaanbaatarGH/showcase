@@ -3882,7 +3882,9 @@ body {
 .shared-table-grid tbody tr.selected td { background: rgba(255, 255, 255, 0.12); }
 /* SC 261221-15 column knob + Filter & sort panel. */
 /* SC 261221-15: knob placed at the end of the column name. */
-.shared-th { display: inline-flex; align-items: center; gap: 0.25rem; }
+/* SC 261221-16: the knob is always top aligned in the header. */
+.shared-th { display: inline-flex; align-items: flex-start; gap: 0.25rem; }
+.shared-th-knob { margin-top: 0.1em; }
 .shared-th-knob {
   background: none; border: none; color: var(--color-text-muted); cursor: pointer;
   padding: 0 0.15rem; font-size: 0.8rem; line-height: 1;

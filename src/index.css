@@ -3887,7 +3887,9 @@ body {
   background: none; border: none; color: var(--color-text-muted); cursor: pointer;
   padding: 0 0.15rem; font-size: 0.8rem; line-height: 1;
 }
-.shared-th-knob.active { color: #ff9800; }
+/* SC 261221-16: an active knob is highlighted with a square. */
+.shared-th-knob { border: 1px solid transparent; border-radius: 0; }
+.shared-th-knob.active { color: #ff9800; border-color: #ff9800; }
 .shared-table-grid th.panel-open { z-index: 3; }
 .shared-filter-panel {
   position: absolute; top: 100%; left: 0; z-index: 4; min-width: 14rem; max-width: 22rem;

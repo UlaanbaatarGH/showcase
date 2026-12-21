@@ -9,7 +9,7 @@ import { useT } from './i18n/i18n.jsx';
 // read-only. SC 261220-3 field Shared table = the grid below.
 // Same header as the other project views (ProjectHeader.jsx).
 export default function SharedTableView({
-  projectId, tableId, projectName, ratingEnabled, isRegisteredRater, sharedTables,
+  projectId, tableId, projectName, ratingEnabled, isRegisteredRater, sharedTables, bannerRight = {},
   onNavigateHome, currentView, onSwitchView,
 }) {
   // FIX509 i18n
@@ -71,7 +71,8 @@ export default function SharedTableView({
           sharedTables={sharedTables}
         />
         <span className="sc-topbar-spacer" />
-        <ProjectHeaderRight />
+        {/* SC 261221-1 App banner: Admin / Setup in every view. */}
+        <ProjectHeaderRight {...bannerRight} />
       </div>
       <div className="shared-table-view">
         <div className="shared-table-toolbar">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconHome, IconSignOut } from './Icons.jsx';
 import { useAuth } from './AuthContext.jsx';
+import AdminMenu from './AdminMenu.jsx';
 import { useT } from './i18n/i18n.jsx';
 
 // FIX503.2.1/.2.2 + FIX701.2.1/.2.2 + FIX503.2.10 / FIX701.2.3
@@ -30,6 +31,10 @@ export function ProjectHeaderLeft({
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const viewMenuRef = useRef(null);
   const canRateView = !!(profile && ratingEnabled && (isRegisteredRater || profile.is_admin));
+  const selectedViewName = currentView === 'my-ratings' ? t('My ratings')
+    : currentView?.startsWith('table:')
+      ? (sharedTables.find((x) => `table:${x.id}` === currentView)?.name ?? '')
+      : t('Catalogue');
 
   useEffect(() => {
     if (!viewMenuOpen) return;
@@ -76,13 +81,15 @@ export function ProjectHeaderLeft({
           their own gate. */}
       {(canRateView || sharedTables.length > 0) && (
         <div className="sc-menu" data-yagu-id="menu-view" ref={viewMenuRef}>
+          {/* SC 261221-1 App banner: View [{selected-view}v]. */}
+          <span className="sc-view-label">{t('View')}</span>
           <button
             type="button"
             className="sc-menu-trigger"
             onClick={() => setViewMenuOpen((v) => !v)}
             aria-haspopup="menu"
             aria-expanded={viewMenuOpen}
-          >{t('View ▾')}</button>
+          >{selectedViewName} ▾</button>
           {viewMenuOpen && (
             <ul className="sc-menu-items" role="menu">
               <li>
@@ -162,13 +169,29 @@ export function ShowAsSelector({ showAs, onShowAsChange }) {
 // RIGHT-most header elements, shared the same way as ProjectHeaderLeft
 // above. Reads profile/signOut itself (AuthContext) so callers don't
 // need to thread them through as props.
-export function ProjectHeaderRight() {
+// SC 261221-1 App banner: [Admin][Setup] in every view. Catalogue renders
+// its own (with its Setup panel); the other views pass showAdmin /
+// onOpenSetup here.
+export function ProjectHeaderRight({ showAdmin = false, projectId = null, onOpenSetup = null }) {
   // FIX509 i18n
   const t = useT('503. Catalogue header panel');
   const { profile, signOut } = useAuth();
   if (!profile) return null;
   return (
     <>
+      {showAdmin && <AdminMenu projectId={projectId} />}
+      {onOpenSetup && (
+        <button
+          type="button"
+          className="sc-setup-btn"
+          data-yagu-id="button-setup"
+          onClick={onOpenSetup}
+          aria-label={t('Open setup')}
+          title={t('Setup')}
+        >
+          ⚙
+        </button>
+      )}
       {/* FIX503.2.9 + .2.9.0 + .2.9.1 / FIX701.2.9 + .2.9.0 {user}. */}
       <span className="sc-user-label">{profile.login_name}</span>
       {/* FIX503.2.8 + .2.8.0 + .2.8.2 / FIX701.2.8 + .2.8.0

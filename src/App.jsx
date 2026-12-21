@@ -86,6 +86,18 @@ function AppBody() {
   // ('table:{id}' in projectView, SC 261220-4).
   const [projectId, setProjectId] = useState(null);
   const [sharedTables, setSharedTables] = useState([]);
+  // SC 261221-1 App banner: Admin / Setup in every view. Setup lives in
+  // Catalogue (it needs the loaded project), so the other views switch
+  // there and ask it to open Setup.
+  const [projectRoles, setProjectRoles] = useState({ adminOrManager: false, setupMngr: false });
+  const [openSetupOnLoad, setOpenSetupOnLoad] = useState(false);
+  const bannerRight = {
+    showAdmin: projectRoles.adminOrManager,
+    projectId,
+    onOpenSetup: projectRoles.setupMngr
+      ? () => { setOpenSetupOnLoad(true); setProjectView('catalogue'); }
+      : null,
+  };
 
   // Leaving the home page (or signing out) closes the cross-project view.
   useEffect(() => {
@@ -118,6 +130,8 @@ function AppBody() {
     setIsRegisteredRater(false);
     setProjectId(null);
     setSharedTables([]);
+    setProjectRoles({ adminOrManager: false, setupMngr: false });
+    setOpenSetupOnLoad(false);
   }, [route.slug]);
 
   if (isLocalApp && !startModeChosen) {
@@ -172,6 +186,7 @@ function AppBody() {
         ratingEnabled={ratingEnabled}
         isRegisteredRater={isRegisteredRater}
         sharedTables={sharedTables}
+        bannerRight={bannerRight}
         onNavigateHome={() => navigate('/')}
         currentView={projectView}
         onSwitchView={setProjectView}
@@ -186,6 +201,7 @@ function AppBody() {
         ratingEnabled={ratingEnabled}
         isRegisteredRater={isRegisteredRater}
         sharedTables={sharedTables}
+        bannerRight={bannerRight}
         onNavigateHome={() => navigate('/')}
         currentView={projectView}
         onSwitchView={setProjectView}
@@ -203,12 +219,18 @@ function AppBody() {
       initialRatingEnabled={ratingEnabled}
       initialIsRegisteredRater={isRegisteredRater}
       initialSharedTables={sharedTables}
+      openSetupOnLoad={openSetupOnLoad}
+      onSetupOpened={() => setOpenSetupOnLoad(false)}
       onProjectLoaded={(name, enabled, registeredRater, project) => {
         setProjectName(name);
         setRatingEnabled(enabled);
         setIsRegisteredRater(registeredRater);
         setProjectId(project?.id ?? null);
         setSharedTables(project?.shared_tables ?? []);
+        setProjectRoles({
+          adminOrManager: !!project?.is_admin_or_manager,
+          setupMngr: !!project?.is_setup_mngr,
+        });
       }}
     />
   );

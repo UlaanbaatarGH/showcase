@@ -3857,3 +3857,6 @@ body {
   border-style: solid;
   border-color: #ff8c00;
 }
+
+/* SC 261221-1 App banner: 'View' label before the selected-view dropdown. */
+.sc-view-label { font-size: 0.9rem; color: var(--color-text-muted); margin-right: 0.25rem; }

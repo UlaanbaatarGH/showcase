@@ -286,7 +286,7 @@ function ClearFlagDialog({ notes, onCancel, onClear }) {
 export default function CatalogueView({
   slug, initialItemId, onNavigateHome, currentView, onSwitchView,
   initialProjectName, initialRatingEnabled, initialIsRegisteredRater, onProjectLoaded,
-  initialSharedTables,
+  initialSharedTables, openSetupOnLoad, onSetupOpened,
 }) {
   // signOut moved into ProjectHeaderRight (own useAuth() call) since the
   // sign-out button lives there now — profile is still needed here for
@@ -1021,6 +1021,13 @@ export default function CatalogueView({
   // general Setup (admin territory: property list + file-explorer settings).
   const [showColumns, setShowColumns] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
+  // SC 261221-1 App banner: [Setup] pressed in another view switches
+  // here and opens Setup once the project is loaded.
+  useEffect(() => {
+    if (!openSetupOnLoad || !data) return;
+    if (isSetupMngr) setShowSetup(true);
+    onSetupOpened?.();
+  }, [openSetupOnLoad, data, isSetupMngr]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showGrouping, setShowGrouping] = useState(false);
   // FIX503.2.11 / FIX503.2.11.0 <select-catalogue-show-as>: Item list vs
   // Gallery list, default Gallery list (FIX503.2.11.2). Lives here (not in

@@ -3736,12 +3736,12 @@ body {
 .shared-projects li label { display: flex; align-items: center; gap: 0.4rem; color: var(--color-text); font-size: 0.9rem; padding: 0.1rem 0; }
 
 /* SC 261220-4 Shared table View panel: read-only table. */
-.shared-table-view { padding: 0.75rem 1rem; overflow: auto; flex: 1; min-height: 0; }
+.shared-table-view { padding: 0 1rem 0.75rem; overflow: auto; flex: 1; min-height: 0; }
 .shared-table-info { font-size: 0.85rem; color: var(--color-text-muted); white-space: nowrap; }
 .shared-table-grid { border-collapse: collapse; font-size: 0.85rem; }
 .shared-table-grid th,
 .shared-table-grid td { border: 1px solid var(--color-border); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
-.shared-table-grid th { position: sticky; top: 0; background: var(--color-bg-lighter); font-weight: 600; }
+.shared-table-grid th { position: sticky; top: 0; z-index: 1; background: var(--color-bg-lighter); font-weight: 600; }
 
 /* SC 261217-2 <panel-languages>: Admin menu popup. Sections list on
    the left, translations on the right; search hits in orange. */

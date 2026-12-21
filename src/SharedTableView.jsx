@@ -11,19 +11,39 @@ import { useT } from './i18n/i18n.jsx';
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
+// SC 261221-13: search ignores case and accents. fold() maps each
+// original character to its lowercase, accent-free form; map[k] = index
+// in the original text of folded character k (to highlight the original).
+const DIACRITICS = /[\u0300-\u036f]/g;
+const foldStr = (text) => String(text ?? '').normalize('NFD').replace(DIACRITICS, '').toLowerCase();
+function fold(text) {
+  let folded = '';
+  const map = [];
+  for (let i = 0; i < text.length; i += 1) {
+    const f = foldStr(text[i]);
+    for (let k = 0; k < f.length; k += 1) map.push(i);
+    folded += f;
+  }
+  return { folded, map };
+}
+
 // SC 261221-13: matched text highlighted in orange inside the cell.
 function Highlighted({ text, query }) {
   if (!query) return text;
-  const lower = text.toLowerCase();
+  const { folded, map } = fold(text);
   const out = [];
-  let i = 0;
+  let i = 0; // position in the original text
+  let from = 0; // position in the folded text
   let k = 0;
   for (;;) {
-    const j = lower.indexOf(query, i);
+    const j = folded.indexOf(query, from);
     if (j < 0) break;
-    if (j > i) out.push(text.slice(i, j));
-    out.push(<mark key={k++} className="shared-search-hit">{text.slice(j, j + query.length)}</mark>);
-    i = j + query.length;
+    const start = map[j];
+    const end = map[j + query.length - 1] + 1;
+    if (start > i) out.push(text.slice(i, start));
+    out.push(<mark key={k++} className="shared-search-hit">{text.slice(start, end)}</mark>);
+    i = end;
+    from = j + query.length;
   }
   if (!out.length) return text;
   out.push(text.slice(i));
@@ -266,12 +286,12 @@ export default function SharedTableView({
 
   // SC 261221-13: occurrences = cells containing the text (case
   // ignored), in display order, among the displayed rows.
-  const q = searched.trim().toLowerCase();
+  const q = foldStr(searched.trim());
   const matches = useMemo(() => {
     if (!q) return [];
     const out = [];
     for (const r of view) {
-      rows[r].forEach((cell, c) => { if ((cell ?? '').toLowerCase().includes(q)) out.push({ row: r, col: c }); });
+      rows[r].forEach((cell, c) => { if (foldStr(cell).includes(q)) out.push({ row: r, col: c }); });
     }
     return out;
   }, [view, rows, q]);
@@ -322,7 +342,7 @@ export default function SharedTableView({
   // to the next occurrence.
   const onSearchKey = (e) => {
     if (e.key !== 'Enter') return;
-    if (query.trim().toLowerCase() !== q) {
+    if (foldStr(query.trim()) !== q) {
       setSearched(query);
       setCurrent(null);
     } else {

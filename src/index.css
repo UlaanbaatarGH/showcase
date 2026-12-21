@@ -3859,4 +3859,5 @@ body {
 }
 
 /* SC 261221-1 App banner: 'View' label before the selected-view dropdown. */
-.sc-view-label { font-size: 0.9rem; color: var(--color-text-muted); margin-right: 0.25rem; }
+.sc-view-label { font-size: 0.9rem; color: var(--color-text-muted); margin-right: 0; }
+.sc-view-label + .sc-menu-trigger { padding-left: 0.3em; }

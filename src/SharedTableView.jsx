@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ProjectHeaderLeft, ProjectHeaderRight } from './ProjectHeader.jsx';
 import { getProjectSharedTable, importSharedTable } from './data/backend.js';
+import SharedTableSetupPanel from './SharedTableSetupPanel.jsx';
 import { parseGsheetUrl, fetchMainCsv, parseCsv } from './gsheet/gsheetImport.js';
 import { useT } from './i18n/i18n.jsx';
 
@@ -199,6 +200,8 @@ export default function SharedTableView({
   const [query, setQuery] = useState('');
   const [searched, setSearched] = useState('');
   const [current, setCurrent] = useState(null); // { row, col }
+  // SC 261222-2 Shared Table setup panel open.
+  const [showSetup, setShowSetup] = useState(false);
   const gridRef = useRef(null);
 
   const load = () => {
@@ -380,6 +383,22 @@ export default function SharedTableView({
   });
   const setColSort = (c, dir) => setSort(dir ? { col: c, dir } : null);
 
+  // SC 261222-12 Row display: a row matching an item of a project gets the
+  // project's colour as background; 2+ matching items = red foreground.
+  const colourOf = useMemo(
+    () => new Map((table?.projects || []).map((p) => [p.id, p.colour])),
+    [table],
+  );
+  const rowStyle = (r) => {
+    const m = table?.row_matches?.[r];
+    if (!m) return undefined;
+    const style = {};
+    const bg = colourOf.get(m.project_id);
+    if (bg) style.background = bg;
+    if (m.count >= 2) style.color = '#dc2626';
+    return style;
+  };
+
   return (
     <div className="sc-layout" data-yagu-id="panel-shared-table-view">
       {/* SC 261221-6 Customized App banner layout:
@@ -455,10 +474,32 @@ export default function SharedTableView({
           </div>
         )}
         {/* SC 261221-1 App banner: Admin / Setup in every view. */}
-        <ProjectHeaderRight {...bannerRight} />
+        {/* SC 261222-2 Setup opens the Shared table setup panel; same users
+            as Setup in the Catalogue view. */}
+        <ProjectHeaderRight
+          {...bannerRight}
+          onOpenSetup={bannerRight.onOpenSetup ? () => setShowSetup(true) : null}
+        />
       </div>
-      {/* SC 261221-3 View layout: Customized App banner above the
-          Shared Table panel (SC 261220-4), the read-only grid. */}
+      {/* SC 261221-3 View layout: Customized App banner, Shared table
+          header panel, then the Shared Table panel (SC 261220-4). */}
+      {/* SC 261222-4 / SC 261222-5 Shared Table header panel:
+          {project-name} {project-colour} for each project of the table. */}
+      {table && table.projects?.length > 0 && (
+        <div className="shared-table-header" data-yagu-id="panel-shared-table-header">
+          {table.projects.map((p) => (
+            <span key={p.id} className="shared-table-header-project">
+              {p.name}
+              {/* SC 261222-6 Project colour: coloured rectangle (outlined
+                  empty when the project has no colour). */}
+              <span
+                className="shared-table-header-colour"
+                style={p.colour ? { background: p.colour } : undefined}
+              />
+            </span>
+          ))}
+        </div>
+      )}
       <div className="shared-table-view" ref={gridRef}>
         {error && <div className="sc-viewer-err">{error}</div>}
         {!table && !error && <div className="sc-catalogue-loading">{t('Loading…')}</div>}
@@ -504,6 +545,7 @@ export default function SharedTableView({
                 <tr
                   key={r}
                   className={selected.has(r) ? 'selected' : undefined}
+                  style={rowStyle(r)}
                   onClick={(e) => onRowClick(e, r)}
                 >
                   {rows[r].map((cell, ci) => (
@@ -524,6 +566,14 @@ export default function SharedTableView({
           <div className="visits-empty">{t('No row matches the filters.')}</div>
         )}
       </div>
+      {showSetup && (
+        <SharedTableSetupPanel
+          projectId={projectId}
+          tableId={tableId}
+          onClose={() => setShowSetup(false)}
+          onSaved={() => { setShowSetup(false); load(); }}
+        />
+      )}
     </div>
   );
 }

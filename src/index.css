@@ -3742,6 +3742,12 @@ body {
 .shared-table-grid th,
 .shared-table-grid td { border: 1px solid var(--color-border); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
 .shared-table-grid th { position: sticky; top: 0; z-index: 1; background: var(--color-bg-lighter); font-weight: 600; }
+/* SC 261222-5 Shared Table header panel: {project-name} {project-colour} ... */
+.shared-table-header { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; padding: 0.4rem 1rem; font-size: 0.85rem; }
+.shared-table-header-project { display: inline-flex; align-items: center; gap: 0.4rem; }
+/* SC 261222-6 Project colour: coloured rectangle. */
+.shared-table-header-colour { width: 1.6rem; height: 0.9rem; border: 1px solid var(--color-border); border-radius: 2px; }
+.shared-table-setup h2 { margin-top: 0; }
 
 /* SC 261217-2 <panel-languages>: Admin menu popup. Sections list on
    the left, translations on the right; search hits in orange. */

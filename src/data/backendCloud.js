@@ -190,6 +190,12 @@ export default {
   // SC 261220-4: one table's content, for a project it is visible in.
   getProjectSharedTable: (projectId, tableId) =>
     call(`/api/projects/${projectId}/shared-tables/${tableId}`),
+  // SC 261222-2 Shared Table setup panel: read / save (setup manager).
+  getSharedTableSetup: (projectId, tableId) =>
+    call(`/api/projects/${projectId}/shared-tables/${tableId}/setup`),
+  // body: { project_ids, binding_property, binding_col1, binding_col2 }
+  saveSharedTableSetup: (projectId, tableId, body) =>
+    call(`/api/projects/${projectId}/shared-tables/${tableId}/setup`, { method: 'PUT', body }),
   // FIX509 <panel-language-setup>: language list (public read,
   // admin-only writes).
   listLanguages: () => call('/api/languages'),

@@ -65,6 +65,19 @@ const cmpValues = (a, b) => {
   return x != null && y != null ? x - y : collator.compare(String(a ?? ''), String(b ?? ''));
 };
 
+// SC 261222-12: black or white text, whichever contrasts with the
+// background (#rgb / #rrggbb), by relative luminance.
+function contrastText(hex) {
+  let h = String(hex).replace('#', '');
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  const lin = (i) => {
+    const c = parseInt(h.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const l = 0.2126 * lin(0) + 0.7152 * lin(2) + 0.0722 * lin(4);
+  return l > 0.179 ? '#000000' : '#ffffff';
+}
+
 // A column filter: { values: [..] | null, presence: 'all'|'has'|'none',
 // gt: '', lt: '' }; all its conditions apply together.
 const EMPTY_FILTER = { values: null, presence: 'all', gt: '', lt: '' };
@@ -383,19 +396,26 @@ export default function SharedTableView({
   });
   const setColSort = (c, dir) => setSort(dir ? { col: c, dir } : null);
 
-  // SC 261222-12 Row display: a row matching an item of a project gets the
-  // project's colour as background; 2+ matching items = red foreground.
+  // SC 261222-12 Row display: the matching column value is highlighted
+  // with the project's colour as background, text in black or white for
+  // contrast; 2+ matching items = bold red text.
   const colourOf = useMemo(
     () => new Map((table?.projects || []).map((p) => [p.id, p.colour])),
     [table],
   );
-  const rowStyle = (r) => {
-    const m = table?.row_matches?.[r];
+  const cellStyle = (r, ci) => {
+    const m = table?.row_matches?.[r]?.find((x) => x.col === ci);
     if (!m) return undefined;
     const style = {};
     const bg = colourOf.get(m.project_id);
-    if (bg) style.background = bg;
-    if (m.count >= 2) style.color = '#dc2626';
+    if (bg) {
+      style.background = bg;
+      style.color = contrastText(bg);
+    }
+    if (m.count >= 2) {
+      style.color = '#dc2626';
+      style.fontWeight = 700;
+    }
     return style;
   };
 
@@ -545,13 +565,13 @@ export default function SharedTableView({
                 <tr
                   key={r}
                   className={selected.has(r) ? 'selected' : undefined}
-                  style={rowStyle(r)}
                   onClick={(e) => onRowClick(e, r)}
                 >
                   {rows[r].map((cell, ci) => (
                     <td
                       key={ci}
                       data-cell={`${r}-${ci}`}
+                      style={cellStyle(r, ci)}
                       className={current && current.row === r && current.col === ci ? 'shared-search-current' : undefined}
                     >
                       <Highlighted text={cell ?? ''} query={q} />

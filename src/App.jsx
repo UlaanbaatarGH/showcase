@@ -4,7 +4,6 @@ import HomeView from './HomeView.jsx';
 import CatalogueView from './CatalogueView.jsx';
 import MyRatingsView from './MyRatingsView.jsx';
 import SharedTableView from './SharedTableView.jsx';
-import BoundItemsView from './BoundItemsView.jsx';
 import { AuthProvider, useAuth } from './AuthContext.jsx';
 import { LanguageProvider, useT } from './i18n/i18n.jsx';
 import { navigate, parseLocation, projectSlug } from './router.js';
@@ -171,18 +170,28 @@ function AppBody() {
   };
 
   // SC 261222-16: projects with Items bound to the last double-clicked
-  // Shared table row ([{ id, name, colour, slug, refs }]), shown by the
-  // 'bound' view (BoundItemsView). Kept until the project changes, so
-  // Switch view can come back to it.
+  // Shared table row ([{ id, name, colour, slug, refs }]): the Catalogue
+  // view shows these Items only, under one strip per project. Kept across
+  // the bound projects and Switch view; choosing a view in the View menu or
+  // leaving the project pages ends it.
   const [boundProjects, setBoundProjects] = useState(null);
-  useEffect(() => { setBoundProjects(null); }, [route.slug]);
+  // Bound Item to select once its project's Catalogue is loaded.
+  const [boundSelect, setBoundSelect] = useState(null); // { projectId, ref }
+  useEffect(() => { if (route.view !== 'project') setBoundProjects(null); }, [route.view]);
+  const chooseView = (view) => { setBoundProjects(null); setProjectView(view); };
+  const openBoundItem = (p, ref) => {
+    setBoundSelect({ projectId: p.id, ref });
+    if (p.id === projectId) setProjectView('catalogue');
+    else openView(p.slug, 'catalogue');
+  };
+  // By default, the 1st bound Item is selected.
   const openBoundRow = (projects) => {
     const withItems = projects
       .filter((p) => p.refs.length > 0)
       .map((p) => ({ ...p, slug: p.slug || projectSlug(p.name) }));
     if (!withItems.length) return;
     setBoundProjects(withItems);
-    setProjectView('bound');
+    openBoundItem(withItems[0], withItems[0].refs[0]);
   };
 
   if (isLocalApp && !startModeChosen) {
@@ -241,23 +250,8 @@ function AppBody() {
         bannerRight={bannerRight}
         onNavigateHome={() => navigate('/')}
         currentView={projectView}
-        onSwitchView={setProjectView}
+        onSwitchView={chooseView}
         onOpenBoundRow={openBoundRow}
-      />
-    );
-  } else if (projectView === 'bound' && boundProjects) {
-    // SC 261222-16 Catalog View on the Items bound to a Shared table row.
-    content = (
-      <BoundItemsView
-        projects={boundProjects}
-        projectName={projectName}
-        ratingEnabled={ratingEnabled}
-        isRegisteredRater={isRegisteredRater}
-        sharedTables={sharedTables}
-        bannerRight={bannerRight}
-        onNavigateHome={() => navigate('/')}
-        currentView={projectView}
-        onSwitchView={setProjectView}
       />
     );
   } else if (projectView === 'my-ratings') {
@@ -271,7 +265,7 @@ function AppBody() {
         bannerRight={bannerRight}
         onNavigateHome={() => navigate('/')}
         currentView={projectView}
-        onSwitchView={setProjectView}
+        onSwitchView={chooseView}
       />
     );
   } else {
@@ -279,9 +273,13 @@ function AppBody() {
     <CatalogueView
       slug={route.slug}
       initialItemId={route.item}
+      boundProjects={boundProjects}
+      boundSelect={boundSelect}
+      onBoundSelected={() => setBoundSelect(null)}
+      onOpenBoundItem={openBoundItem}
       onNavigateHome={() => navigate('/')}
       currentView={projectView}
-      onSwitchView={setProjectView}
+      onSwitchView={chooseView}
       initialProjectName={projectName}
       initialRatingEnabled={ratingEnabled}
       initialIsRegisteredRater={isRegisteredRater}

@@ -287,6 +287,7 @@ export default function CatalogueView({
   slug, initialItemId, onNavigateHome, currentView, onSwitchView,
   initialProjectName, initialRatingEnabled, initialIsRegisteredRater, onProjectLoaded,
   initialSharedTables, openSetupOnLoad, onSetupOpened,
+  boundProjects = null, boundSelect = null, onBoundSelected, onOpenBoundItem,
 }) {
   // signOut moved into ProjectHeaderRight (own useAuth() call) since the
   // sign-out button lives there now — profile is still needed here for
@@ -2181,8 +2182,37 @@ export default function CatalogueView({
   // unchecks it.
   const datePropertyId = viewSetup.item_filters?.date_property_id ?? null;
   const showItemsWithNoDate = viewSetup.show_items_with_no_date !== false;
+  // SC 261222-16: after a Shared table row double-click, only the Items
+  // bound to it are shown; this project's are filtered here, the other
+  // projects' are loaded below for their gallery strips.
+  const boundRefs = useMemo(() => {
+    if (!boundProjects) return null;
+    return new Set(boundProjects.find((p) => p.id === data?.project?.id)?.refs ?? []);
+  }, [boundProjects, data?.project?.id]);
+  const [boundForeign, setBoundForeign] = useState({}); // projectId -> folders
+  useEffect(() => { setBoundForeign({}); }, [boundProjects]);
+  useEffect(() => {
+    if (!boundProjects || !data) return;
+    let cancelled = false;
+    for (const p of boundProjects) {
+      if (p.id === data.project?.id || boundForeign[p.id]) continue;
+      getShowcase(p.slug)
+        .then((d) => {
+          const refs = new Set(p.refs);
+          // Ratings are per project: not shown on another project's Items.
+          const items = (d.folders ?? [])
+            .filter((f) => refs.has(f.name))
+            .map((f) => ({ ...f, my_rating_value_id: null, has_rating_conflict: false }));
+          if (!cancelled) setBoundForeign((m) => ({ ...m, [p.id]: items }));
+        })
+        .catch(() => { if (!cancelled) setBoundForeign((m) => ({ ...m, [p.id]: [] })); });
+    }
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boundProjects, data?.project?.id]);
   const liveFolders = useMemo(() => {
     let all = data?.folders ?? [];
+    if (boundRefs) all = all.filter((f) => boundRefs.has(f.name));
     if (!showItemsWithNoImg) {
       all = all.filter((f) => f.has_image);
     }
@@ -2199,7 +2229,7 @@ export default function CatalogueView({
       const v = (f.properties || {})[key];
       return v == null || String(v).trim() === '';
     });
-  }, [data, deletedPropertyId, showItemsWithNoImg, showItemsWithNoDate, datePropertyId]);
+  }, [data, deletedPropertyId, showItemsWithNoImg, showItemsWithNoDate, datePropertyId, boundRefs]);
 
   // FIX510.2.1.5.2 / <derived-property-img>: the special 'img' derived
   // property groups items by whether they have any attached image. Other
@@ -2352,6 +2382,28 @@ export default function CatalogueView({
       ? displayedFolders.filter((f) => f.is_flagged)
       : displayedFolders;
     const byRef = (a, b) => compareValues(a.name ?? '', b.name ?? '');
+    // SC 261222-16: the bound Items grouped by project, a horizontal strip
+    // above each project's Items with its name and a coloured rectangle.
+    // Another project's Items are shown only (foreignProject): clicking one
+    // opens that project's Catalogue with it selected.
+    if (boundProjects) {
+      return boundProjects.map((p) => ({
+        key: `bound-${p.id}`,
+        label: (
+          <span className="sc-bound-strip-label">
+            {p.name}
+            <span
+              className="shared-table-header-colour"
+              style={p.colour ? { background: p.colour } : undefined}
+            />
+          </span>
+        ),
+        items: p.id === data?.project?.id
+          ? [...galleryFolders].sort(byRef)
+          : [...(boundForeign[p.id] ?? [])].sort(byRef),
+        foreignProject: p.id === data?.project?.id ? null : p,
+      }));
+    }
     if (!galleryPropertyId) {
       return [{ key: null, label: null, items: [...galleryFolders].sort(byRef) }];
     }
@@ -2405,7 +2457,17 @@ export default function CatalogueView({
       .map(([key, items]) => ({ key, label: key, items: [...items].sort(byRef) }));
     if (blanks.length > 0) strips.push({ key: '__novalue__', label: tt('(no value)'), items: blanks });
     return strips;
-  }, [displayedFolders, galleryFlaggedOnly, galleryPropertyId, propertiesById, propertiesByLabel, data?.rating_setup]);
+  }, [displayedFolders, galleryFlaggedOnly, galleryPropertyId, propertiesById, propertiesByLabel, data?.rating_setup, boundProjects, boundForeign]);
+
+  // SC 261222-16: select the bound Item asked for (the 1st one on a row
+  // double-click) once its project's data is loaded.
+  useEffect(() => {
+    if (!boundSelect || !data || data.project?.id !== boundSelect.projectId) return;
+    const target = (data.folders || []).find((f) => f.name === boundSelect.ref);
+    if (target) selectOnly(target.id);
+    onBoundSelected?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, boundSelect]);
 
   // FIX508.2.3 / <setup-select-first-item>: when the option is on, keep
   // the first *displayed* item selected. Runs against displayedFolders
@@ -3939,7 +4001,9 @@ export default function CatalogueView({
                         key={f.id}
                         ref={f.id === selectedFolderId ? selectedRowRef : null}
                         className={`sc-gallery-cell${isSelected ? ' selected' : ''}`}
-                        onClick={(e) => handleGalleryImageClick(e, f)}
+                        onClick={(e) => (strip.foreignProject
+                          ? onOpenBoundItem?.(strip.foreignProject, f.name)
+                          : handleGalleryImageClick(e, f))}
                       >
                         {/* FIX511.2.2 (updated): the thumbnail of the item's
                             main image, or its first when no main is set --
@@ -4026,7 +4090,7 @@ export default function CatalogueView({
                             not <CaptionMarkup>, so the trailing icons below
                             stay on this same centred line. */}
                         <div className="sc-gallery-caption">
-                          {thumbnailCaptionFor(f) ? renderCaptionRuns(thumbnailCaptionFor(f)) : f.name}
+                          {!strip.foreignProject && thumbnailCaptionFor(f) ? renderCaptionRuns(thumbnailCaptionFor(f)) : f.name}
                           {renderFolderRatingIcon(f)}
                           {f.has_rating_conflict && (
                             <IconRatingConflict size={14} className="sc-gallery-conflict" />
@@ -4038,7 +4102,7 @@ export default function CatalogueView({
                 </div>
               </div>
             ))}
-            {displayedFolders.length === 0 && (
+            {displayedFolders.length === 0 && !boundProjects && (
               <div className="sc-empty">{tt('No items match the current filter.')}</div>
             )}
             </div>

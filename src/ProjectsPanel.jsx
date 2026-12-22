@@ -508,6 +508,8 @@ function ProjectPanel({
   );
   const [titleColour, setTitleColour] = useState(project?.title_colour || '#ffffff');
   const [titleIsBold, setTitleIsBold] = useState(!!project?.title_is_bold);
+  // SC 261222-1 project colour (colour picker).
+  const [colour, setColour] = useState(project?.colour || '');
   const [viewers, setViewers] = useState(
     () => new Set((project?.viewers || []).map((m) => m.id)),
   );
@@ -690,6 +692,7 @@ function ProjectPanel({
       title_size: titleSize === '' ? null : Number(titleSize),
       title_colour: titleColour || null,
       title_is_bold: titleIsBold,
+      colour: colour || null,
     };
     if (isAdmin) {
       // FIX352.3.10.11: only admin sends user_managers.
@@ -745,6 +748,16 @@ function ProjectPanel({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 autoFocus
+              />
+            </div>
+            {/* SC 261222-1 Field > Colour: project colour, colour picker. */}
+            <div className="panel-project-row">
+              <span className="panel-project-row-label">{t('Colour')}</span>
+              <input
+                type="color"
+                data-yagu-id="project-colour"
+                value={colour || '#ffffff'}
+                onChange={(e) => setColour(e.target.value)}
               />
             </div>
             <div className="panel-project-row">

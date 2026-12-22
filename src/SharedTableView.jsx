@@ -398,7 +398,7 @@ export default function SharedTableView({
 
   // SC 261222-12 Row display: the matching column value is highlighted
   // with the project's colour as background, text in black or white for
-  // contrast; 2+ matching items = bold red text.
+  // contrast; more than 1 matching item adds ' ({n})' after the value.
   const colourOf = useMemo(
     () => new Map((table?.projects || []).map((p) => [p.id, p.colour])),
     [table],
@@ -430,10 +430,6 @@ export default function SharedTableView({
     if (bg) {
       style.background = bg;
       style.color = contrastText(bg);
-    }
-    if (m.count >= 2) {
-      style.color = '#dc2626';
-      style.fontWeight = 700;
     }
     return style;
   };
@@ -596,6 +592,8 @@ export default function SharedTableView({
                       className={current && current.row === r && current.col === ci ? 'shared-search-current' : undefined}
                     >
                       <Highlighted text={cell ?? ''} query={q} />
+                      {/* SC 261222-12: more than 1 matching item adds ' ({n})'. */}
+                      {boundOf(r, ci)?.count > 1 && ` (${boundOf(r, ci).count})`}
                     </td>
                   ))}
                 </tr>

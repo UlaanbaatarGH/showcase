@@ -287,6 +287,7 @@ export default function CatalogueView({
   slug, initialItemId, onNavigateHome, currentView, onSwitchView,
   initialProjectName, initialRatingEnabled, initialIsRegisteredRater, onProjectLoaded,
   initialSharedTables, openSetupOnLoad, onSetupOpened,
+  selectItem = null, onItemSelected,
 }) {
   // signOut moved into ProjectHeaderRight (own useAuth() call) since the
   // sign-out button lives there now — profile is still needed here for
@@ -2443,6 +2444,20 @@ export default function CatalogueView({
     selectOnly(target.id); // FIX404.1.2: item open on the right
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, initialItemId]);
+
+  // SC 261222-16: Item bound to a Shared table cell, opened by
+  // double-click; selected once its project's data is loaded.
+  useEffect(() => {
+    if (!selectItem || !data || data.project?.id !== selectItem.projectId) return;
+    const target = (data.folders || []).find((f) => f.name === selectItem.ref);
+    if (target) {
+      userPickedRef.current = true;
+      setActiveGroupId(null);
+      selectOnly(target.id);
+    }
+    onItemSelected?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, selectItem]);
 
   const handleHeaderClick = (key, ctrl) => {
     if (isLocalApp) return; // FIX631.2: local app list is always Ref-ordered, not user-sortable

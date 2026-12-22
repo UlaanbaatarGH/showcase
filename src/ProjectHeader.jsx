@@ -3,6 +3,7 @@ import { IconHome, IconSignOut } from './Icons.jsx';
 import { useAuth } from './AuthContext.jsx';
 import AdminMenu from './AdminMenu.jsx';
 import { useT } from './i18n/i18n.jsx';
+import { useViewSwitch } from './viewSwitch.js';
 
 // FIX503.2.1/.2.2 + FIX701.2.1/.2.2 + FIX503.2.10 / FIX701.2.3
 // <menu-view>: the LEFT-aligned header elements shared by
@@ -30,6 +31,7 @@ export function ProjectHeaderLeft({
   const { profile } = useAuth();
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const viewMenuRef = useRef(null);
+  const viewSwitch = useViewSwitch();
   const canRateView = !!(profile && ratingEnabled && (isRegisteredRater || profile.is_admin));
   const selectedViewName = currentView === 'my-ratings' ? t('My ratings')
     : currentView?.startsWith('table:')
@@ -127,6 +129,19 @@ export function ProjectHeaderLeft({
             </ul>
           )}
         </div>
+      )}
+      {/* SC 261221-1 [switch-view] / SC 261222-18 Switch view: back to the
+          last view opened in this web session; disabled until there is one. */}
+      {viewSwitch.onSwitch && (
+        <button
+          type="button"
+          className="sc-icon-btn sc-switch-view"
+          data-yagu-id="button-switch-view"
+          onClick={viewSwitch.onSwitch}
+          disabled={!viewSwitch.canSwitch}
+          aria-label={t('Switch view')}
+          title={t('Switch view')}
+        >⇄</button>
       )}
       {currentView === 'catalogue' && onShowAsChange && (
         <ShowAsSelector showAs={showAs} onShowAsChange={onShowAsChange} />

@@ -192,7 +192,7 @@ function loadStored(tableId) {
 
 export default function SharedTableView({
   projectId, tableId, projectName, ratingEnabled, isRegisteredRater, sharedTables, bannerRight = {},
-  onNavigateHome, currentView, onSwitchView,
+  onNavigateHome, currentView, onSwitchView, onOpenBoundItem,
 }) {
   // FIX509 i18n
   const t = useT('415. Shared table view');
@@ -403,9 +403,27 @@ export default function SharedTableView({
     () => new Map((table?.projects || []).map((p) => [p.id, p.colour])),
     [table],
   );
-  const cellStyle = (r, ci) => {
+  const boundOf = (r, ci) => {
     const cells = table?.row_matches?.[r];
-    const m = Array.isArray(cells) ? cells.find((x) => x.col === ci) : null;
+    return Array.isArray(cells) ? cells.find((x) => x.col === ci) || null : null;
+  };
+  const projectOf = useMemo(
+    () => new Map((table?.projects || []).map((p) => [p.id, p])),
+    [table],
+  );
+  // SC 261222-17 Hover: {project-name}: {item-ref}, one line per bound Item.
+  const boundTitle = (m) => (m?.items || [])
+    .map((it) => `${projectOf.get(it.project_id)?.name ?? ''}: ${it.ref}`)
+    .join('\n') || undefined;
+  // SC 261222-16 Double-click: open the Catalogue view with the Item
+  // selected (the first bound Item, in project list order).
+  const openBound = (m) => {
+    const it = m?.items?.[0];
+    const p = it && projectOf.get(it.project_id);
+    if (p && onOpenBoundItem) onOpenBoundItem(p, it.ref);
+  };
+  const cellStyle = (r, ci) => {
+    const m = boundOf(r, ci);
     if (!m) return undefined;
     const style = {};
     const bg = colourOf.get(m.project_id);
@@ -573,6 +591,8 @@ export default function SharedTableView({
                       key={ci}
                       data-cell={`${r}-${ci}`}
                       style={cellStyle(r, ci)}
+                      title={boundTitle(boundOf(r, ci))}
+                      onDoubleClick={() => openBound(boundOf(r, ci))}
                       className={current && current.row === r && current.col === ci ? 'shared-search-current' : undefined}
                     >
                       <Highlighted text={cell ?? ''} query={q} />

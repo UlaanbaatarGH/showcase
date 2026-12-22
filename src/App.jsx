@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ViewSwitchContext } from './viewSwitch.js';
 import HomeView from './HomeView.jsx';
 import CatalogueView from './CatalogueView.jsx';
 import MyRatingsView from './MyRatingsView.jsx';
@@ -121,10 +122,20 @@ function AppBody() {
     }
   }, [authLoading, route.view, inMaintenance, profile?.is_admin]);
 
+  // SC 261222-18 / SC 261222-16: view to open in the next project, when a
+  // Switch view or a bound Item jump changes project.
+  const pendingViewRef = useRef(null);
+  // Slug the current projectView belongs to (set with it on a project
+  // change), so the view history never records a view against the wrong
+  // project during the switch.
+  const [viewSlug, setViewSlug] = useState(route.slug);
+
   // Reset to Catalogue whenever the project itself changes — a view
   // choice made on one project shouldn't leak into the next one opened.
   useEffect(() => {
-    setProjectView('catalogue');
+    setProjectView(pendingViewRef.current || 'catalogue');
+    pendingViewRef.current = null;
+    setViewSlug(route.slug);
     setProjectName(null);
     setRatingEnabled(false);
     setIsRegisteredRater(false);
@@ -133,6 +144,39 @@ function AppBody() {
     setProjectRoles({ adminOrManager: false, setupMngr: false });
     setOpenSetupOnLoad(false);
   }, [route.slug]);
+
+  // SC 261222-18: last view opened in this web session (project + view),
+  // kept in sessionStorage so it survives a reload of the tab.
+  const [viewHist, setViewHist] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('sc-view-history')) || {}; } catch { return {}; }
+  });
+  useEffect(() => {
+    if (route.view !== 'project' || viewSlug !== route.slug) return;
+    const cur = viewHist.current;
+    if (cur && cur.slug === route.slug && cur.view === projectView) return;
+    const next = { previous: cur || null, current: { slug: route.slug, view: projectView } };
+    setViewHist(next);
+    try { sessionStorage.setItem('sc-view-history', JSON.stringify(next)); } catch { /* disabled */ }
+  }, [route.view, route.slug, viewSlug, projectView]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openView = (slug, view) => {
+    if (slug === route.slug) { setProjectView(view); return; }
+    pendingViewRef.current = view;
+    navigate(`/${slug}`);
+  };
+  const viewSwitch = {
+    canSwitch: !!viewHist.previous,
+    onSwitch: () => { if (viewHist.previous) openView(viewHist.previous.slug, viewHist.previous.view); },
+  };
+
+  // SC 261222-16: bound Item to select once its project's Catalogue is
+  // loaded: { projectId, ref }.
+  const [jumpItem, setJumpItem] = useState(null);
+  const openBoundItem = (project, ref) => {
+    setJumpItem({ projectId: project.id, ref });
+    if (project.id === projectId) setProjectView('catalogue');
+    else openView(project.slug || projectSlug(project.name), 'catalogue');
+  };
 
   if (isLocalApp && !startModeChosen) {
     return (
@@ -177,8 +221,9 @@ function AppBody() {
 
   // route.view === 'project'
   // SC 261220-4 Shared table View panel.
+  let content;
   if (projectView.startsWith('table:') && projectId != null) {
-    return (
+    content = (
       <SharedTableView
         projectId={projectId}
         tableId={Number(projectView.slice(6))}
@@ -190,11 +235,11 @@ function AppBody() {
         onNavigateHome={() => navigate('/')}
         currentView={projectView}
         onSwitchView={setProjectView}
+        onOpenBoundItem={openBoundItem}
       />
     );
-  }
-  if (projectView === 'my-ratings') {
-    return (
+  } else if (projectView === 'my-ratings') {
+    content = (
       <MyRatingsView
         slug={route.slug}
         projectName={projectName}
@@ -207,11 +252,13 @@ function AppBody() {
         onSwitchView={setProjectView}
       />
     );
-  }
-  return (
+  } else {
+    content = (
     <CatalogueView
       slug={route.slug}
       initialItemId={route.item}
+      selectItem={jumpItem}
+      onItemSelected={() => setJumpItem(null)}
       onNavigateHome={() => navigate('/')}
       currentView={projectView}
       onSwitchView={setProjectView}
@@ -233,7 +280,10 @@ function AppBody() {
         });
       }}
     />
-  );
+    );
+  }
+  // SC 261222-18 [switch-view] in the App banner of every project view.
+  return <ViewSwitchContext.Provider value={viewSwitch}>{content}</ViewSwitchContext.Provider>;
 }
 
 export default function App() {

@@ -540,6 +540,7 @@ export const GENERATED_KEYS = [
   { key: "Setup", section: "503. Catalogue header panel" },
   { key: "Showcase", section: "503. Catalogue header panel" },
   { key: "Sign out", section: "503. Catalogue header panel" },
+  { key: "Switch view", section: "503. Catalogue header panel" },
   { key: "View", section: "503. Catalogue header panel" },
   { key: " (not a rater)", section: "504. Item list column setup panel" },
   { key: "— pick one —", section: "504. Item list column setup panel" },

@@ -95,7 +95,7 @@ export default function SharedTableSetupPanel({ projectId, tableId, onClose, onS
         onClick={(e) => e.stopPropagation()}
       >
         <h2>{t('Shared table setup')}</h2>
-        {!setup && !err && <div>{t('Loadingâ€¦')}</div>}
+        {!setup && !err && <div>{t('Loading…')}</div>}
         {setup && (
           <>
             {/* SC 261222-3 Projects the Shared table applies to. */}
@@ -103,7 +103,7 @@ export default function SharedTableSetupPanel({ projectId, tableId, onClose, onS
               <span className="panel-project-row-label">{t('Projects')}</span>
               <div className="panel-project-shared-header">
                 <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={busy}>
-                  <option value="">{t('Selectâ€¦')}</option>
+                  <option value="">{t('Select…')}</option>
                   {setup.all_projects
                     .filter((p) => !projectIds.includes(p.id))
                     .map((p) => <option key={p.id} value={String(p.id)}>{p.name}</option>)}

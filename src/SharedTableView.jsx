@@ -404,7 +404,8 @@ export default function SharedTableView({
     [table],
   );
   const cellStyle = (r, ci) => {
-    const m = table?.row_matches?.[r]?.find((x) => x.col === ci);
+    const cells = table?.row_matches?.[r];
+    const m = Array.isArray(cells) ? cells.find((x) => x.col === ci) : null;
     if (!m) return undefined;
     const style = {};
     const bg = colourOf.get(m.project_id);

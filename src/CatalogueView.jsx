@@ -1,6 +1,5 @@
 ﻿import { useEffect, useMemo, useState, useRef, useReducer } from 'react';
 import AdminMenu from './AdminMenu.jsx';
-import { contrastText } from './colour.js';
 import SetupPanel from './SetupPanel.jsx';
 import ShowcaseViewSetupPanel from './ShowcaseViewSetupPanel.jsx';
 import ShowcaseImageCanvas from './viewer/ShowcaseImageCanvas.jsx';
@@ -288,7 +287,6 @@ export default function CatalogueView({
   slug, initialItemId, onNavigateHome, currentView, onSwitchView,
   initialProjectName, initialRatingEnabled, initialIsRegisteredRater, onProjectLoaded,
   initialSharedTables, openSetupOnLoad, onSetupOpened,
-  selectItem = null, onItemSelected, boundRow = null, onBoundProject, onBoundClear,
 }) {
   // signOut moved into ProjectHeaderRight (own useAuth() call) since the
   // sign-out button lives there now — profile is still needed here for
@@ -2183,17 +2181,8 @@ export default function CatalogueView({
   // unchecks it.
   const datePropertyId = viewSetup.item_filters?.date_property_id ?? null;
   const showItemsWithNoDate = viewSetup.show_items_with_no_date !== false;
-  // SC 261222-16: refs of the selected strip project's Items bound to the
-  // double-clicked Shared table row; null = no such filter (App's boundRow).
-  const boundOnly = boundRow && data?.project?.id === boundRow.selectedId
-    ? boundRow.projects.find((p) => p.id === boundRow.selectedId)?.refs ?? null
-    : null;
   const liveFolders = useMemo(() => {
     let all = data?.folders ?? [];
-    if (boundOnly) {
-      const refs = new Set(boundOnly);
-      all = all.filter((f) => refs.has(f.name));
-    }
     if (!showItemsWithNoImg) {
       all = all.filter((f) => f.has_image);
     }
@@ -2210,7 +2199,7 @@ export default function CatalogueView({
       const v = (f.properties || {})[key];
       return v == null || String(v).trim() === '';
     });
-  }, [data, deletedPropertyId, showItemsWithNoImg, showItemsWithNoDate, datePropertyId, boundOnly]);
+  }, [data, deletedPropertyId, showItemsWithNoImg, showItemsWithNoDate, datePropertyId]);
 
   // FIX510.2.1.5.2 / <derived-property-img>: the special 'img' derived
   // property groups items by whether they have any attached image. Other
@@ -2454,20 +2443,6 @@ export default function CatalogueView({
     selectOnly(target.id); // FIX404.1.2: item open on the right
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, initialItemId]);
-
-  // SC 261222-16: Items bound to a double-clicked Shared table row: show
-  // only them, the 1st selected, once their project's data is loaded.
-  useEffect(() => {
-    if (!selectItem || !data || data.project?.id !== selectItem.projectId) return;
-    const target = (data.folders || []).find((f) => f.name === selectItem.refs[0]);
-    if (target) {
-      userPickedRef.current = true;
-      setActiveGroupId(null);
-      selectOnly(target.id);
-    }
-    onItemSelected?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, selectItem]);
 
   const handleHeaderClick = (key, ctrl) => {
     if (isLocalApp) return; // FIX631.2: local app list is always Ref-ordered, not user-sortable
@@ -3340,19 +3315,6 @@ export default function CatalogueView({
               showAs={showAs}
               onShowAsChange={setShowAs}
             />
-            {/* SC 261222-16: only the Items bound to a Shared table row are
-                shown; the chip clears that filter. */}
-            {boundOnly && (
-              <button
-                type="button"
-                className="sc-bound-only-chip"
-                data-yagu-id="chip-bound-items"
-                onClick={() => onBoundClear?.()}
-                title={tt('Show all items')}
-              >
-                {tt('Showing {n} bound items', { n: boundOnly.length })} ✕
-              </button>
-            )}
             {/* FIX503.2.13 + FIX503.2.13.0 + FIX503.2.20.1 + FIX503.4.4
                 <label-project-title>: decorative label rendered in the
                 left cluster after the View menu. Long text on PC
@@ -3797,40 +3759,11 @@ export default function CatalogueView({
           // FIX374.2.5 [ex-FIX372.6.2.5]: the Item Grouping panel always fits its listed
           // values — CSS grid's max-content resizes automatically as the
           // bucket list changes (new group picked, default group applied).
-          gridTemplateColumns: (boundRow ? 'max-content ' : '') + (activeGroup
+          gridTemplateColumns: activeGroup
             ? `max-content ${listWidth}px 6px 1fr`
-            : `${listWidth}px 6px 1fr`),
+            : `${listWidth}px 6px 1fr`,
         }}
       >
-        {/* SC 261222-16: vertical strip on the left listing the projects the
-            table relates to, one pill each: selected with a bound Item =
-            colour background; other with a bound Item = thick outline; no
-            bound Item = thin outline. Clicking a pill with bound Items shows
-            that project's bound Items. */}
-        {boundRow && (
-          <div className="sc-bound-strip" data-yagu-id="panel-bound-projects">
-            {boundRow.projects.map((p) => {
-              const colour = p.colour || '#888888';
-              const hasBound = p.refs.length > 0;
-              const selected = hasBound && p.id === boundRow.selectedId;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  className="sc-bound-pill"
-                  disabled={!hasBound}
-                  onClick={() => { if (!selected) onBoundProject?.(p); }}
-                  style={selected
-                    ? { background: colour, color: contrastText(colour), border: `3px solid ${colour}` }
-                    : { border: `${hasBound ? 3 : 1}px solid ${colour}` }}
-                  title={hasBound ? tt('{n} bound items', { n: p.refs.length }) : tt('No bound item')}
-                >
-                  {p.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
         {/* FIX374.2.0 [ex-FIX372.6.2.0]: the group dropdown is at the top-left of the side
             panel when one is shown, otherwise at the top-left of the item
             table. Rendered once via groupSelector and placed in the right

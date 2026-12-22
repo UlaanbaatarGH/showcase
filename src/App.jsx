@@ -4,6 +4,7 @@ import HomeView from './HomeView.jsx';
 import CatalogueView from './CatalogueView.jsx';
 import MyRatingsView from './MyRatingsView.jsx';
 import SharedTableView from './SharedTableView.jsx';
+import BoundItemsView from './BoundItemsView.jsx';
 import { AuthProvider, useAuth } from './AuthContext.jsx';
 import { LanguageProvider, useT } from './i18n/i18n.jsx';
 import { navigate, parseLocation, projectSlug } from './router.js';
@@ -164,38 +165,24 @@ function AppBody() {
     pendingViewRef.current = view;
     navigate(`/${slug}`);
   };
-  // SC 261222-16: the double-clicked Shared table row, while its project
-  // strip is shown in the Catalogue view: { projects: [{ id, name, colour,
-  // slug, refs }], selectedId } (refs = the project's bound Items).
-  // Opening another view or leaving the project pages closes it.
-  const [boundRow, setBoundRow] = useState(null);
-  useEffect(() => { if (route.view !== 'project') setBoundRow(null); }, [route.view]);
-  const switchView = (view) => { setBoundRow(null); setProjectView(view); };
-
   const viewSwitch = {
     canSwitch: !!viewHist.previous,
-    onSwitch: () => {
-      if (!viewHist.previous) return;
-      setBoundRow(null);
-      openView(viewHist.previous.slug, viewHist.previous.view);
-    },
+    onSwitch: () => { if (viewHist.previous) openView(viewHist.previous.slug, viewHist.previous.view); },
   };
 
-  // SC 261222-16: bound Items to show only (1st selected) once their
-  // project's Catalogue is loaded: { projectId, refs }.
-  const [jumpItem, setJumpItem] = useState(null);
-  const openBoundProject = (p) => {
-    setJumpItem({ projectId: p.id, refs: p.refs });
-    setBoundRow((b) => (b ? { ...b, selectedId: p.id } : b));
-    if (p.id === projectId) setProjectView('catalogue');
-    else openView(p.slug || projectSlug(p.name), 'catalogue');
-  };
-  // By default, the 1st Project with a bound Item is selected.
+  // SC 261222-16: projects with Items bound to the last double-clicked
+  // Shared table row ([{ id, name, colour, slug, refs }]), shown by the
+  // 'bound' view (BoundItemsView). Kept until the project changes, so
+  // Switch view can come back to it.
+  const [boundProjects, setBoundProjects] = useState(null);
+  useEffect(() => { setBoundProjects(null); }, [route.slug]);
   const openBoundRow = (projects) => {
-    const first = projects.find((p) => p.refs.length > 0);
-    if (!first) return;
-    setBoundRow({ projects, selectedId: first.id });
-    openBoundProject(first);
+    const withItems = projects
+      .filter((p) => p.refs.length > 0)
+      .map((p) => ({ ...p, slug: p.slug || projectSlug(p.name) }));
+    if (!withItems.length) return;
+    setBoundProjects(withItems);
+    setProjectView('bound');
   };
 
   if (isLocalApp && !startModeChosen) {
@@ -254,8 +241,23 @@ function AppBody() {
         bannerRight={bannerRight}
         onNavigateHome={() => navigate('/')}
         currentView={projectView}
-        onSwitchView={switchView}
+        onSwitchView={setProjectView}
         onOpenBoundRow={openBoundRow}
+      />
+    );
+  } else if (projectView === 'bound' && boundProjects) {
+    // SC 261222-16 Catalog View on the Items bound to a Shared table row.
+    content = (
+      <BoundItemsView
+        projects={boundProjects}
+        projectName={projectName}
+        ratingEnabled={ratingEnabled}
+        isRegisteredRater={isRegisteredRater}
+        sharedTables={sharedTables}
+        bannerRight={bannerRight}
+        onNavigateHome={() => navigate('/')}
+        currentView={projectView}
+        onSwitchView={setProjectView}
       />
     );
   } else if (projectView === 'my-ratings') {
@@ -269,7 +271,7 @@ function AppBody() {
         bannerRight={bannerRight}
         onNavigateHome={() => navigate('/')}
         currentView={projectView}
-        onSwitchView={switchView}
+        onSwitchView={setProjectView}
       />
     );
   } else {
@@ -277,14 +279,9 @@ function AppBody() {
     <CatalogueView
       slug={route.slug}
       initialItemId={route.item}
-      selectItem={jumpItem}
-      boundRow={boundRow}
-      onBoundProject={openBoundProject}
-      onBoundClear={() => setBoundRow(null)}
-      onItemSelected={() => setJumpItem(null)}
       onNavigateHome={() => navigate('/')}
       currentView={projectView}
-      onSwitchView={switchView}
+      onSwitchView={setProjectView}
       initialProjectName={projectName}
       initialRatingEnabled={ratingEnabled}
       initialIsRegisteredRater={isRegisteredRater}

@@ -415,12 +415,17 @@ export default function SharedTableView({
   const boundTitle = (m) => (m?.items || [])
     .map((it) => `${projectOf.get(it.project_id)?.name ?? ''}: ${it.ref}`)
     .join('\n') || undefined;
-  // SC 261222-16 Double-click: open the Catalogue view with the Item
-  // selected (the first bound Item, in project list order).
-  const openBound = (m) => {
-    const it = m?.items?.[0];
-    const p = it && projectOf.get(it.project_id);
-    if (p && onOpenBoundItem) onOpenBoundItem(p, it.ref);
+  // SC 261222-16 Double-click > Row: open the Catalogue view showing only
+  // the row's bound Items, the 1st selected. The Catalogue shows one
+  // project: that of the 1st bound Item, with its bound Items only.
+  const openBoundRow = (r) => {
+    const cells = table?.row_matches?.[r];
+    const items = (Array.isArray(cells) ? cells : []).flatMap((m) => m.items || []);
+    const first = items[0];
+    const p = first && projectOf.get(first.project_id);
+    if (!p || !onOpenBoundItem) return;
+    const refs = [...new Set(items.filter((it) => it.project_id === p.id).map((it) => it.ref))];
+    onOpenBoundItem(p, refs);
   };
   const cellStyle = (r, ci) => {
     const m = boundOf(r, ci);
@@ -581,6 +586,7 @@ export default function SharedTableView({
                   key={r}
                   className={selected.has(r) ? 'selected' : undefined}
                   onClick={(e) => onRowClick(e, r)}
+                  onDoubleClick={() => openBoundRow(r)}
                 >
                   {rows[r].map((cell, ci) => (
                     <td
@@ -588,7 +594,6 @@ export default function SharedTableView({
                       data-cell={`${r}-${ci}`}
                       style={cellStyle(r, ci)}
                       title={boundTitle(boundOf(r, ci))}
-                      onDoubleClick={() => openBound(boundOf(r, ci))}
                       className={current && current.row === r && current.col === ci ? 'shared-search-current' : undefined}
                     >
                       <Highlighted text={cell ?? ''} query={q} />

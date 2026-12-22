@@ -2182,8 +2182,16 @@ export default function CatalogueView({
   // unchecks it.
   const datePropertyId = viewSetup.item_filters?.date_property_id ?? null;
   const showItemsWithNoDate = viewSetup.show_items_with_no_date !== false;
+  // SC 261222-16: Item refs bound to the double-clicked Shared table row;
+  // null = no such filter. Cleared by its chip or a project change.
+  const [boundOnly, setBoundOnly] = useState(null);
+  useEffect(() => { setBoundOnly(null); }, [slug]);
   const liveFolders = useMemo(() => {
     let all = data?.folders ?? [];
+    if (boundOnly) {
+      const refs = new Set(boundOnly);
+      all = all.filter((f) => refs.has(f.name));
+    }
     if (!showItemsWithNoImg) {
       all = all.filter((f) => f.has_image);
     }
@@ -2200,7 +2208,7 @@ export default function CatalogueView({
       const v = (f.properties || {})[key];
       return v == null || String(v).trim() === '';
     });
-  }, [data, deletedPropertyId, showItemsWithNoImg, showItemsWithNoDate, datePropertyId]);
+  }, [data, deletedPropertyId, showItemsWithNoImg, showItemsWithNoDate, datePropertyId, boundOnly]);
 
   // FIX510.2.1.5.2 / <derived-property-img>: the special 'img' derived
   // property groups items by whether they have any attached image. Other
@@ -2445,11 +2453,12 @@ export default function CatalogueView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, initialItemId]);
 
-  // SC 261222-16: Item bound to a Shared table cell, opened by
-  // double-click; selected once its project's data is loaded.
+  // SC 261222-16: Items bound to a double-clicked Shared table row: show
+  // only them, the 1st selected, once their project's data is loaded.
   useEffect(() => {
     if (!selectItem || !data || data.project?.id !== selectItem.projectId) return;
-    const target = (data.folders || []).find((f) => f.name === selectItem.ref);
+    setBoundOnly(selectItem.refs);
+    const target = (data.folders || []).find((f) => f.name === selectItem.refs[0]);
     if (target) {
       userPickedRef.current = true;
       setActiveGroupId(null);
@@ -3330,6 +3339,19 @@ export default function CatalogueView({
               showAs={showAs}
               onShowAsChange={setShowAs}
             />
+            {/* SC 261222-16: only the Items bound to a Shared table row are
+                shown; the chip clears that filter. */}
+            {boundOnly && (
+              <button
+                type="button"
+                className="sc-bound-only-chip"
+                data-yagu-id="chip-bound-items"
+                onClick={() => setBoundOnly(null)}
+                title={tt('Show all items')}
+              >
+                {tt('Showing {n} bound items', { n: boundOnly.length })} ✕
+              </button>
+            )}
             {/* FIX503.2.13 + FIX503.2.13.0 + FIX503.2.20.1 + FIX503.4.4
                 <label-project-title>: decorative label rendered in the
                 left cluster after the View menu. Long text on PC

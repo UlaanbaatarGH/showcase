@@ -169,11 +169,11 @@ function AppBody() {
     onSwitch: () => { if (viewHist.previous) openView(viewHist.previous.slug, viewHist.previous.view); },
   };
 
-  // SC 261222-16: bound Item to select once its project's Catalogue is
-  // loaded: { projectId, ref }.
+  // SC 261222-16: bound Items to show only (1st selected) once their
+  // project's Catalogue is loaded: { projectId, refs }.
   const [jumpItem, setJumpItem] = useState(null);
-  const openBoundItem = (project, ref) => {
-    setJumpItem({ projectId: project.id, ref });
+  const openBoundItem = (project, refs) => {
+    setJumpItem({ projectId: project.id, refs });
     if (project.id === projectId) setProjectView('catalogue');
     else openView(project.slug || projectSlug(project.name), 'catalogue');
   };

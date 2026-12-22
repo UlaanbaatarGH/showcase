@@ -423,14 +423,27 @@ export default function SharedTableView({
     return table?.binding_cols?.[0] === ci;
   };
   const validationOf = (r, ci) => (isMarkCell(r, ci) ? table?.row_validation?.[r] ?? null : null);
-  // SC 261222-19 Validate / SC 261222-20 Invalidate the selected rows.
+  // SC 261222-23 / SC 261222-24 Enabled: a selected row with a binding
+  // (a matching Item) whose status is not already the target one. A
+  // validated binding that changed (SC 261221-5) can be validated again.
+  const hasBinding = (r) => {
+    const cells = table?.row_matches?.[r];
+    return Array.isArray(cells) && cells.length > 0;
+  };
+  const eligibleRows = (state) => [...selected].filter((r) => {
+    if (!hasBinding(r)) return false;
+    const v = table?.row_validation?.[r] ?? null;
+    return state === 'valid' ? v !== 'valid' : v !== 'invalid';
+  });
+  // SC 261222-19 Validate / SC 261222-20 Invalidate the eligible selected rows.
   const [validating, setValidating] = useState(false);
   const setValidation = async (state) => {
-    if (!selected.size) return;
+    const rowsToSet = eligibleRows(state);
+    if (!rowsToSet.length) return;
     setValidating(true);
     setError(null);
     try {
-      await setSharedTableValidation(projectId, tableId, [...selected], state);
+      await setSharedTableValidation(projectId, tableId, rowsToSet, state);
       await load();
     } catch (e) {
       setError(e.message || String(e));
@@ -553,22 +566,24 @@ export default function SharedTableView({
           ))}
           {table.can_validate && (
             <span className="shared-table-header-actions">
-              {/* SC 261222-22 Validate binding: bold green tick icon command. */}
+              {/* SC 261222-22 Validate binding: bold green tick icon command.
+                  SC 261222-23 Enabled. */}
               <button
                 type="button"
                 className="shared-validate"
                 data-yagu-id="button-validate-binding"
-                disabled={validating || !selected.size || !table.binding_cols?.length}
+                disabled={validating || eligibleRows('valid').length === 0}
                 onClick={() => setValidation('valid')}
                 title={t('Validate binding')}
                 aria-label={t('Validate binding')}
               >✔</button>
-              {/* SC 261222-21 Invalidate binding: bold red cross icon command. */}
+              {/* SC 261222-20 Invalidate binding (red cross kept: no other
+                  format given). SC 261222-24 Enabled. */}
               <button
                 type="button"
                 className="shared-invalidate"
                 data-yagu-id="button-invalidate-binding"
-                disabled={validating || !selected.size || !table.binding_cols?.length}
+                disabled={validating || eligibleRows('invalid').length === 0}
                 onClick={() => setValidation('invalid')}
                 title={t('Invalidate binding')}
                 aria-label={t('Invalidate binding')}

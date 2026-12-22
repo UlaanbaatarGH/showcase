@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ProjectHeaderLeft, ProjectHeaderRight } from './ProjectHeader.jsx';
 import { getProjectSharedTable, importSharedTable } from './data/backend.js';
 import SharedTableSetupPanel from './SharedTableSetupPanel.jsx';
+import { contrastText } from './colour.js';
 import { parseGsheetUrl, fetchMainCsv, parseCsv } from './gsheet/gsheetImport.js';
 import { useT } from './i18n/i18n.jsx';
 
@@ -64,19 +65,6 @@ const cmpValues = (a, b) => {
   const y = asNum(b);
   return x != null && y != null ? x - y : collator.compare(String(a ?? ''), String(b ?? ''));
 };
-
-// SC 261222-12: black or white text, whichever contrasts with the
-// background (#rgb / #rrggbb), by relative luminance.
-function contrastText(hex) {
-  let h = String(hex).replace('#', '');
-  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
-  const lin = (i) => {
-    const c = parseInt(h.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const l = 0.2126 * lin(0) + 0.7152 * lin(2) + 0.0722 * lin(4);
-  return l > 0.179 ? '#000000' : '#ffffff';
-}
 
 // A column filter: { values: [..] | null, presence: 'all'|'has'|'none',
 // gt: '', lt: '' }; all its conditions apply together.
@@ -192,7 +180,7 @@ function loadStored(tableId) {
 
 export default function SharedTableView({
   projectId, tableId, projectName, ratingEnabled, isRegisteredRater, sharedTables, bannerRight = {},
-  onNavigateHome, currentView, onSwitchView, onOpenBoundItem,
+  onNavigateHome, currentView, onSwitchView, onOpenBoundRow,
 }) {
   // FIX509 i18n
   const t = useT('415. Shared table view');
@@ -415,17 +403,16 @@ export default function SharedTableView({
   const boundTitle = (m) => (m?.items || [])
     .map((it) => `${projectOf.get(it.project_id)?.name ?? ''}: ${it.ref}`)
     .join('\n') || undefined;
-  // SC 261222-16 Double-click > Row: open the Catalogue view showing only
-  // the row's bound Items, the 1st selected. The Catalogue shows one
-  // project: that of the 1st bound Item, with its bound Items only.
+  // SC 261222-16 Double-click > Row: open the Catalogue view with the strip
+  // of the table's projects, each with the row's bound Items (refs).
   const openBoundRow = (r) => {
     const cells = table?.row_matches?.[r];
     const items = (Array.isArray(cells) ? cells : []).flatMap((m) => m.items || []);
-    const first = items[0];
-    const p = first && projectOf.get(first.project_id);
-    if (!p || !onOpenBoundItem) return;
-    const refs = [...new Set(items.filter((it) => it.project_id === p.id).map((it) => it.ref))];
-    onOpenBoundItem(p, refs);
+    if (!items.length || !onOpenBoundRow) return;
+    onOpenBoundRow((table.projects || []).map((p) => ({
+      ...p,
+      refs: [...new Set(items.filter((it) => it.project_id === p.id).map((it) => it.ref))],
+    })));
   };
   const cellStyle = (r, ci) => {
     const m = boundOf(r, ci);

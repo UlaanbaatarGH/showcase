@@ -164,18 +164,38 @@ function AppBody() {
     pendingViewRef.current = view;
     navigate(`/${slug}`);
   };
+  // SC 261222-16: the double-clicked Shared table row, while its project
+  // strip is shown in the Catalogue view: { projects: [{ id, name, colour,
+  // slug, refs }], selectedId } (refs = the project's bound Items).
+  // Opening another view or leaving the project pages closes it.
+  const [boundRow, setBoundRow] = useState(null);
+  useEffect(() => { if (route.view !== 'project') setBoundRow(null); }, [route.view]);
+  const switchView = (view) => { setBoundRow(null); setProjectView(view); };
+
   const viewSwitch = {
     canSwitch: !!viewHist.previous,
-    onSwitch: () => { if (viewHist.previous) openView(viewHist.previous.slug, viewHist.previous.view); },
+    onSwitch: () => {
+      if (!viewHist.previous) return;
+      setBoundRow(null);
+      openView(viewHist.previous.slug, viewHist.previous.view);
+    },
   };
 
   // SC 261222-16: bound Items to show only (1st selected) once their
   // project's Catalogue is loaded: { projectId, refs }.
   const [jumpItem, setJumpItem] = useState(null);
-  const openBoundItem = (project, refs) => {
-    setJumpItem({ projectId: project.id, refs });
-    if (project.id === projectId) setProjectView('catalogue');
-    else openView(project.slug || projectSlug(project.name), 'catalogue');
+  const openBoundProject = (p) => {
+    setJumpItem({ projectId: p.id, refs: p.refs });
+    setBoundRow((b) => (b ? { ...b, selectedId: p.id } : b));
+    if (p.id === projectId) setProjectView('catalogue');
+    else openView(p.slug || projectSlug(p.name), 'catalogue');
+  };
+  // By default, the 1st Project with a bound Item is selected.
+  const openBoundRow = (projects) => {
+    const first = projects.find((p) => p.refs.length > 0);
+    if (!first) return;
+    setBoundRow({ projects, selectedId: first.id });
+    openBoundProject(first);
   };
 
   if (isLocalApp && !startModeChosen) {
@@ -234,8 +254,8 @@ function AppBody() {
         bannerRight={bannerRight}
         onNavigateHome={() => navigate('/')}
         currentView={projectView}
-        onSwitchView={setProjectView}
-        onOpenBoundItem={openBoundItem}
+        onSwitchView={switchView}
+        onOpenBoundRow={openBoundRow}
       />
     );
   } else if (projectView === 'my-ratings') {
@@ -249,7 +269,7 @@ function AppBody() {
         bannerRight={bannerRight}
         onNavigateHome={() => navigate('/')}
         currentView={projectView}
-        onSwitchView={setProjectView}
+        onSwitchView={switchView}
       />
     );
   } else {
@@ -258,10 +278,13 @@ function AppBody() {
       slug={route.slug}
       initialItemId={route.item}
       selectItem={jumpItem}
+      boundRow={boundRow}
+      onBoundProject={openBoundProject}
+      onBoundClear={() => setBoundRow(null)}
       onItemSelected={() => setJumpItem(null)}
       onNavigateHome={() => navigate('/')}
       currentView={projectView}
-      onSwitchView={setProjectView}
+      onSwitchView={switchView}
       initialProjectName={projectName}
       initialRatingEnabled={ratingEnabled}
       initialIsRegisteredRater={isRegisteredRater}

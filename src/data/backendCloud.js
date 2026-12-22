@@ -193,6 +193,9 @@ export default {
   // SC 261222-2 Shared Table setup panel: read / save (setup manager).
   getSharedTableSetup: (projectId, tableId) =>
     call(`/api/projects/${projectId}/shared-tables/${tableId}/setup`),
+  // SC 261222-19 / SC 261222-20: state 'valid' | 'invalid' for row indexes.
+  setSharedTableValidation: (projectId, tableId, rows, state) =>
+    call(`/api/projects/${projectId}/shared-tables/${tableId}/validation`, { method: 'POST', body: { rows, state } }),
   // body: { project_ids, binding_property, binding_col1, binding_col2 }
   saveSharedTableSetup: (projectId, tableId, body) =>
     call(`/api/projects/${projectId}/shared-tables/${tableId}/setup`, { method: 'PUT', body }),

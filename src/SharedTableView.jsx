@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ProjectHeaderLeft, ProjectHeaderRight } from './ProjectHeader.jsx';
-import { getProjectSharedTable, importSharedTable } from './data/backend.js';
+import { getProjectSharedTable, importSharedTable, setSharedTableValidation } from './data/backend.js';
 import SharedTableSetupPanel from './SharedTableSetupPanel.jsx';
 import { contrastText } from './colour.js';
 import { parseGsheetUrl, fetchMainCsv, parseCsv } from './gsheet/gsheetImport.js';
@@ -414,7 +414,33 @@ export default function SharedTableView({
       refs: [...new Set(items.filter((it) => it.project_id === p.id).map((it) => it.ref))],
     })));
   };
+  // SC 261222-19 / SC 261222-20: the cells providing the binding (its
+  // matching binding cells, else its 1st binding column) carry the row's
+  // validation mark.
+  const isMarkCell = (r, ci) => {
+    const cells = table?.row_matches?.[r];
+    if (Array.isArray(cells) && cells.length) return cells.some((x) => x.col === ci);
+    return table?.binding_cols?.[0] === ci;
+  };
+  const validationOf = (r, ci) => (isMarkCell(r, ci) ? table?.row_validation?.[r] ?? null : null);
+  // SC 261222-19 Validate / SC 261222-20 Invalidate the selected rows.
+  const [validating, setValidating] = useState(false);
+  const setValidation = async (state) => {
+    if (!selected.size) return;
+    setValidating(true);
+    setError(null);
+    try {
+      await setSharedTableValidation(projectId, tableId, [...selected], state);
+      await load();
+    } catch (e) {
+      setError(e.message || String(e));
+    } finally {
+      setValidating(false);
+    }
+  };
   const cellStyle = (r, ci) => {
+    // SC 261221-5: a validated binding that is no longer the same: in red.
+    if (validationOf(r, ci) === 'changed') return { background: '#dc2626', color: '#ffffff' };
     const m = boundOf(r, ci);
     if (!m) return undefined;
     const style = {};
@@ -511,10 +537,10 @@ export default function SharedTableView({
       {/* SC 261221-3 View layout: Customized App banner, Shared table
           header panel, then the Shared Table panel (SC 261220-4). */}
       {/* SC 261222-4 / SC 261222-5 Shared Table header panel:
-          {project-name} {project-colour} for each project of the table. */}
-      {table && table.projects?.length > 0 && (
+          {project-name} {project-colour} ... [validate-icon][invalidate-icon]. */}
+      {table && (table.projects?.length > 0 || table.can_validate) && (
         <div className="shared-table-header" data-yagu-id="panel-shared-table-header">
-          {table.projects.map((p) => (
+          {(table.projects || []).map((p) => (
             <span key={p.id} className="shared-table-header-project">
               {p.name}
               {/* SC 261222-6 Project colour: coloured rectangle (outlined
@@ -525,6 +551,30 @@ export default function SharedTableView({
               />
             </span>
           ))}
+          {table.can_validate && (
+            <span className="shared-table-header-actions">
+              {/* SC 261222-22 Validate binding: bold green tick icon command. */}
+              <button
+                type="button"
+                className="shared-validate"
+                data-yagu-id="button-validate-binding"
+                disabled={validating || !selected.size || !table.binding_cols?.length}
+                onClick={() => setValidation('valid')}
+                title={t('Validate binding')}
+                aria-label={t('Validate binding')}
+              >✔</button>
+              {/* SC 261222-21 Invalidate binding: bold red cross icon command. */}
+              <button
+                type="button"
+                className="shared-invalidate"
+                data-yagu-id="button-invalidate-binding"
+                disabled={validating || !selected.size || !table.binding_cols?.length}
+                onClick={() => setValidation('invalid')}
+                title={t('Invalidate binding')}
+                aria-label={t('Invalidate binding')}
+              >✖</button>
+            </span>
+          )}
         </div>
       )}
       <div className="shared-table-view" ref={gridRef}>
@@ -586,6 +636,10 @@ export default function SharedTableView({
                       <Highlighted text={cell ?? ''} query={q} />
                       {/* SC 261222-12: more than 1 matching item adds ' ({n})'. */}
                       {boundOf(r, ci)?.count > 1 && ` (${boundOf(r, ci).count})`}
+                      {/* SC 261222-19 green tick / SC 261222-20 red cross at
+                          the right of the value. */}
+                      {validationOf(r, ci) === 'valid' && <span className="shared-mark-valid"> ✔</span>}
+                      {validationOf(r, ci) === 'invalid' && <span className="shared-mark-invalid"> ✖</span>}
                     </td>
                   ))}
                 </tr>

@@ -3549,6 +3549,10 @@ body {
      shorter labels read flush-left rather than floating in the middle. */
   text-align: left;
 }
+/* SC 261226-3: values below their encompassing value are shifted right, at
+   the same width as the others (SC 261206-558); the list makes room for it. */
+.sc-buckets.has-words { padding-right: 1.7rem; }
+.sc-buckets li.indented { position: relative; left: 1.2rem; }
 .sc-buckets li:hover { background: var(--color-bg); }
 .sc-buckets li.selected {
   background: var(--color-selected);

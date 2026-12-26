@@ -22,7 +22,8 @@ import {
 } from './Icons.jsx';
 import { ProjectHeaderLeft, ProjectHeaderRight, ShowAsSelector } from './ProjectHeader.jsx';
 import { parseSegment, bucketsWithValues, bucketsFor, NO_VALUE_KEY } from './grouping/segments.js';
-import { clickValue } from './grouping/selection.js';
+import { clickValues } from './grouping/selection.js';
+import { wordRows } from './grouping/wordGroups.js';
 import { normalizeGroups } from './grouping/groups.js';
 import { useAuth } from './AuthContext.jsx';
 import {
@@ -2275,6 +2276,24 @@ export default function CatalogueView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeGroup, activeParsed, liveFolders, activeGroupAcceptsSet]);
 
+  // SC 261226-3: the listed values, those starting with the same word below
+  // an encompassing value. Not for segments nor rating icons. Its count is
+  // the number of distinct items.
+  const bucketRows = useMemo(() => {
+    const groupable = activeParsed?.type === 'exact' && activeGroup?.property_id !== 'rating';
+    const rows = wordRows(bucketList, (b) => groupable && b.key !== NO_VALUE_KEY);
+    if (!rows.some((r) => r.buckets)) return rows;
+    const itemKeys = liveFolders.map((f) =>
+      bucketsFor(valueForGroup(f), activeParsed, activeGroupAcceptsSet).map((b) => b.key));
+    return rows.map((r) => {
+      if (!r.buckets) return r;
+      const keys = r.buckets.map((b) => b.key);
+      const keySet = new Set(keys);
+      return { ...r, keys, count: itemKeys.filter((ks) => ks.some((k) => keySet.has(k))).length };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bucketList]);
+
   const activeBucketKeys = useMemo(
     () => (bucketSelection ? new Set(bucketSelection.keys) : null),
     [bucketSelection],
@@ -3856,13 +3875,20 @@ export default function CatalogueView({
           const displayBuckets =
             bucketList.length === 0
               ? []
-              : [{ key: ALL_KEY, label: 'All', count: totalCount }, ...bucketList];
+              : [
+                  { key: ALL_KEY, label: 'All', count: totalCount },
+                  ...bucketRows.map((r) => (r.buckets
+                    ? { key: `word:${r.wordKey}`, label: r.word, count: r.count, keys: r.keys }
+                    : { ...r.bucket, keys: [r.bucket.key], indented: r.indented })),
+                ];
+          const orderedKeys = bucketRows.filter((r) => r.bucket).map((r) => r.bucket.key);
+          const hasWords = bucketRows.some((r) => r.buckets);
           const segCount = bucketList.filter((b) => b.key !== NO_VALUE_KEY).length;
           let segIdx = 0;
           return (
             <section className="sc-groups-panel">
               {groupSelector}
-              <ul className={`sc-buckets${isSegmentMode ? ' segment-mode' : ''}`}>
+              <ul className={`sc-buckets${isSegmentMode ? ' segment-mode' : ''}${hasWords ? ' has-words' : ''}`}>
                 {displayBuckets.map((b) => {
                   const isAll = b.key === ALL_KEY;
                   const isNoValue = b.key === NO_VALUE_KEY;
@@ -3876,12 +3902,13 @@ export default function CatalogueView({
                   }
                   const selected = isAll
                     ? activeBucketKeys == null
-                    : !!activeBucketKeys?.has(b.key);
+                    : !!activeBucketKeys && b.keys.every((k) => activeBucketKeys.has(k));
                   // FIX374.2.4: 'No value' pill rendered in italic so
                   // it reads as a meta-bucket, distinct from real values.
                   const cls = [
                     selected ? 'selected' : '',
                     isNoValue ? 'novalue' : '',
+                    b.indented ? 'indented' : '',
                   ].filter(Boolean).join(' ');
                   // FIX373.5.1: "Values are rating icons" — for the 'My
                   // basket' group, render the coloured RATING_ICONS glyph
@@ -3904,7 +3931,7 @@ export default function CatalogueView({
                         if (isAll) { setBucketSelection(null); return; }
                         const mods = { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey };
                         setBucketSelection((sel) =>
-                          clickValue(sel, b.key, bucketList.map((x) => x.key), mods));
+                          clickValues(sel, b.keys, orderedKeys, mods));
                       }}
                     >
                       {bucketContent} <span className="sc-bucket-count">({b.count})</span>

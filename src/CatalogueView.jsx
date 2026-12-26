@@ -3079,21 +3079,20 @@ export default function CatalogueView({
   // Grouping Name (FIX373.2.1.1); falls back to the property label
   // for legacy entries that were migrated from the pre-FIX373-update
   // shape and never got a user-entered name.
-  // FIX374.2.1.1: no 'Group by:' label outside the dropdown — when
-  // nothing is selected the dropdown itself shows a ghost 'Group by'
-  // value (placeholder-like, dimmed).
+  // FIX374.2.1.1: no label before the dropdown.
+  // SC 261206-540: 'Show all' is the default value, when no group has
+  // 'Default' checked.
   const groupSelector =
     groups.length > 0 ? (
       <div className="sc-group-selector">
         <select
-          className={activeGroupId == null ? 'is-placeholder' : ''}
           value={activeGroupId ?? ''}
           onChange={(e) => {
             setActiveGroupId(e.target.value || null);
             setBucketSelection(null);
           }}
         >
-          <option value="">{tt('Group by')}</option>
+          <option value="">{tt('Show all')}</option>
           {groups.map((g) => {
             const fallback =
               g.property_id === 'img'

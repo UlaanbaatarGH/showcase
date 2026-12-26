@@ -3591,8 +3591,8 @@ body {
   font: inherit;
   line-height: 1.2;
 }
-/* FIX374.2.1.1: dim the dropdown label so the empty 'Group by'
-   option reads as a placeholder rather than a real value. */
+/* Dim the gallery's empty 'No sorting' option (<ddown-property-selector>)
+   so it reads as a placeholder rather than a real value. */
 .sc-group-selector select.is-placeholder { color: #888; font-style: italic; }
 .sc-group-selector select.is-placeholder option { color: #222; font-style: normal; }
 

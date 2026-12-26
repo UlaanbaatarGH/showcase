@@ -28,7 +28,8 @@ export function clickValues(selection, clicked, orderedKeys, { shift = false, ct
     return keys.length > 0 ? { anchor: clicked, keys } : null;
   }
   // SC 261206-570: click selects this only; clicking the whole current
-  // selection clears it.
+  // selection clears it. An encompassing value behaves the same way as a
+  // simple one, through all the values below it.
   if (!shift && !ctrl && allSelected && selection.keys.length === clicked.length) return null;
   return only(clicked);
 }

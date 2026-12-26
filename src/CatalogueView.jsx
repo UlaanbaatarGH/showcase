@@ -1121,7 +1121,10 @@ export default function CatalogueView({
   const [resetItemPopup, setResetItemPopup] = useState(false);
   const [undeleteItemPopup, setUndeleteItemPopup] = useState(false);
   const [activeGroupId, setActiveGroupId] = useState(null);
-  const [activeBucketKey, setActiveBucketKey] = useState(null);
+  // SC 261206-570 / SC 261226-1: selected group values, as the first
+  // clicked value and the Shift-clicked end of the range (same key when a
+  // single value is selected). null = 'All'.
+  const [bucketRange, setBucketRange] = useState(null); // { from, to }
   // FIX503.4.4: pick the smartphone vs PC variant of <project-title>.
   // 600px matches the existing breakpoint used to hide
   // <label-project-name> on mobile.
@@ -2151,14 +2154,14 @@ export default function CatalogueView({
   useEffect(() => {
     if (!groups.length) {
       if (activeGroupId != null) setActiveGroupId(null);
-      if (activeBucketKey != null) setActiveBucketKey(null);
+      if (bucketRange != null) setBucketRange(null);
       return;
     }
     const stillValid = groups.some((g) => g.id === activeGroupId);
     if (!stillValid) {
       const dflt = groups.find((g) => g.default);
       setActiveGroupId(dflt ? dflt.id : null);
-      setActiveBucketKey(null);
+      setBucketRange(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
@@ -2272,19 +2275,29 @@ export default function CatalogueView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeGroup, activeParsed, liveFolders, activeGroupAcceptsSet]);
 
+  // SC 261226-1: keys of all the selected group values, in either direction
+  // from the first clicked one. null = no value selected ('All').
+  const activeBucketKeys = useMemo(() => {
+    if (!bucketRange) return null;
+    const a = bucketList.findIndex((b) => b.key === bucketRange.from);
+    const z = bucketList.findIndex((b) => b.key === bucketRange.to);
+    // An end no longer listed (its last item changed value): keep the other.
+    if (a < 0 || z < 0) return new Set([z < 0 ? bucketRange.from : bucketRange.to]);
+    return new Set(bucketList.slice(Math.min(a, z), Math.max(a, z) + 1).map((b) => b.key));
+  }, [bucketRange, bucketList]);
+
   const displayedFolders = useMemo(() => {
     if (!data) return [];
     let rows = liveFolders;
-    // FIX374.2.11 [ex-FIX372.6.2.11]: apply the active grouping bucket filter.
-    if (activeGroup && activeBucketKey && activeParsed) {
+    // SC 261206-570 / SC 261226-1: keep only the items matching a selected
+    // group value.
+    if (activeGroup && activeBucketKeys && activeParsed) {
       rows = rows.filter((f) => {
         const buckets = bucketsFor(valueForGroup(f), activeParsed, activeGroupAcceptsSet);
-        if (activeBucketKey === NO_VALUE_KEY) {
-          // FIX374.2.3 [ex-FIX372.6.2.3]: folders with no bucketable value sit in this pile.
-          return buckets.length === 0;
-        }
+        // FIX374.2.3 [ex-FIX372.6.2.3]: folders with no bucketable value sit in this pile.
+        if (buckets.length === 0) return activeBucketKeys.has(NO_VALUE_KEY);
         // FIX374.2.2: a set/range item matches any of the buckets it spans.
-        return buckets.some((b) => b.key === activeBucketKey);
+        return buckets.some((b) => activeBucketKeys.has(b.key));
       });
     }
     const activeFilters = Object.entries(filters).filter(([, v]) => v && v.trim());
@@ -2365,7 +2378,7 @@ export default function CatalogueView({
       });
     }
     return rows;
-  }, [liveFolders, filters, sortKeys, configuredColumns, activeGroup, activeBucketKey, activeParsed, propertiesById, propertiesByLabel, data?.rating_setup]);
+  }, [liveFolders, filters, sortKeys, configuredColumns, activeGroup, activeBucketKeys, activeParsed, propertiesById, propertiesByLabel, data?.rating_setup]);
 
   // FIX511.2.0.1 / FIX511.2.0.2: no property selected -> one flat,
   // unlabelled strip; a property selected -> one strip per distinct value,
@@ -3064,7 +3077,7 @@ export default function CatalogueView({
           value={activeGroupId ?? ''}
           onChange={(e) => {
             setActiveGroupId(e.target.value || null);
-            setActiveBucketKey(null);
+            setBucketRange(null);
           }}
         >
           <option value="">{tt('Group by')}</option>
@@ -3841,9 +3854,11 @@ export default function CatalogueView({
             (activeParsed.type === 'integer' || activeParsed.type === 'text');
           // FIX374.2.10 [ex-FIX372.6.2.10]: 'All ({n-of-items})' pill at the top of the list
           // clears the bucket filter so every item in the current group is
-          // displayed. Total = sum of all bucket counts (incl. 'No value').
+          // displayed.
+          // SC 261206-565: number of items, not the sum of the value counts
+          // (an item with a range of values is counted in several values).
           const ALL_KEY = '__all__';
-          const totalCount = bucketList.reduce((s, b) => s + b.count, 0);
+          const totalCount = liveFolders.length;
           const displayBuckets =
             bucketList.length === 0
               ? []
@@ -3866,8 +3881,8 @@ export default function CatalogueView({
                     style = { background: `hsl(${214 - t * 40}, 65%, 22%)` };
                   }
                   const selected = isAll
-                    ? activeBucketKey == null
-                    : b.key === activeBucketKey;
+                    ? activeBucketKeys == null
+                    : !!activeBucketKeys?.has(b.key);
                   // FIX374.2.4: 'No value' pill rendered in italic so
                   // it reads as a meta-bucket, distinct from real values.
                   const cls = [
@@ -3889,9 +3904,17 @@ export default function CatalogueView({
                       key={b.key}
                       className={cls}
                       style={style}
-                      onClick={() => {
-                        if (isAll) setActiveBucketKey(null);
-                        else setActiveBucketKey(b.key === activeBucketKey ? null : b.key);
+                      // No text selection on Shift-click.
+                      onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}
+                      onClick={(e) => {
+                        if (isAll) setBucketRange(null);
+                        // SC 261226-1: Shift-click extends the selection from
+                        // the first clicked value.
+                        else if (e.shiftKey && bucketRange) setBucketRange({ from: bucketRange.from, to: b.key });
+                        // SC 261206-570: click selects this value only;
+                        // clicking the only selected value clears it.
+                        else if (selected && activeBucketKeys.size === 1) setBucketRange(null);
+                        else setBucketRange({ from: b.key, to: b.key });
                       }}
                     >
                       {bucketContent} <span className="sc-bucket-count">({b.count})</span>

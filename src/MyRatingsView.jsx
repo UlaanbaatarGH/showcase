@@ -279,13 +279,10 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
   const selectedFolders = selectedRatingKey == null
     ? [] : folders.filter((f) => isInSelection(f) && f.main_image_url);
 
-  // SC 261216-1: project list, same pills as the rating values; (n) is
-  // the number of items the user rated in that project.
-  const projectBuckets = crossProject ? loaded.map((x) => ({
-    slug: x.slug,
-    name: x.name,
-    count: (x.data.folders ?? []).filter((f) => f.my_rating_value_id != null).length,
-  })) : [];
+  // SC 261227-40: the project list shows only in the cross-project view, with
+  // at least 2 projects. Clicking a project adds it to or removes it from
+  // the scope of both lists above.
+  const showProjects = crossProject && loaded.length >= 2;
   const toggleProject = (s) => setSelectedSlugs((prev) => {
     const next = new Set(prev);
     if (next.has(s)) next.delete(s); else next.add(s);
@@ -336,7 +333,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                 (.sc-groups-panel/.sc-buckets) for visual consistency
                 with the 'My basket' grouping it's built from. */}
             <section className="sc-groups-panel sc-ratings-list" data-yagu-id="panel-ratings-list">
-              {/* SC 261227-23 layout: My basket, then Other baskets. */}
+              {/* SC 261227-23 layout: My basket, Other baskets, Projects. */}
               <div className="sc-ratings-title">{t('My basket')}</div>
               <ul className="sc-buckets">
                 {ratingBuckets.map((b) => {
@@ -357,7 +354,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                   );
                 })}
                 {ratingBuckets.length === 0 && (
-                  <li className="sc-buckets-empty">{t('(no ratings yet)')}</li>
+                  <li className="sc-buckets-empty">{crossProject && loaded.length === 0 ? t('(no project to rate)') : t('(no ratings yet)')}</li>
                 )}
               </ul>
               {basketBuckets.length > 0 && (
@@ -376,23 +373,20 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                   </ul>
                 </>
               )}
-              {/* SC 261216-1: below the baskets, the projects, listed
-                  the same way; click toggles a project in the selection. */}
-              {crossProject && (
-                <ul className="sc-buckets sc-ratings-projects" data-yagu-id="panel-ratings-projects">
-                  {projectBuckets.map((p) => (
-                    <li
-                      key={p.slug}
-                      className={selectedSlugs.has(p.slug) ? 'selected' : ''}
-                      onClick={() => toggleProject(p.slug)}
-                    >
-                      {p.name}{' '}<span className="sc-bucket-count">({p.count})</span>
-                    </li>
-                  ))}
-                  {projectBuckets.length === 0 && (
-                    <li className="sc-buckets-empty">{t('(no project to rate)')}</li>
-                  )}
-                </ul>
+              {/* SC 261227-37 Projects, below the baskets: names only. */}
+              {showProjects && (
+                <>
+                  <div className="sc-ratings-title">{t('Projects')}</div>
+                  <ul className="sc-buckets" data-yagu-id="panel-ratings-projects">
+                    {loaded.map((x) => (
+                      <li
+                        key={x.slug}
+                        className={selectedSlugs.has(x.slug) ? 'selected' : ''}
+                        onClick={() => toggleProject(x.slug)}
+                      >{x.name}</li>
+                    ))}
+                  </ul>
+                </>
               )}
             </section>
             {/* FIX702.2.2 + .2.2.0 + .2.2.1 + .2.2.2 <panel-rated-images>:

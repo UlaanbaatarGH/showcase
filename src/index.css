@@ -198,7 +198,7 @@ body {
    visual language since FIX702.2.1 says this literally is the 'My
    basket' grouping. */
 .sc-ratings-list { flex: 0 0 auto; }
-/* SC 261227-23: My basket and Other baskets, each under its title, stacked
+/* SC 261227-23: My basket, Other baskets and Projects, each under its title, stacked
    from the top (each list scrolls when the height runs out). */
 .sc-groups-panel.sc-ratings-list > .sc-buckets { flex: 0 1 auto; }
 .sc-ratings-title {
@@ -207,8 +207,6 @@ body {
   font-weight: 600;
   font-size: 0.9rem;
 }
-/* SC 261216-1: cross-project project list, below the rating values. */
-.sc-ratings-list > .sc-ratings-projects { border-top: 1px solid var(--color-border); }
 /* FIX702.2.2.0 <panel-rated-images>: 'checked pattern... squares or
    rectangles... 1 or several image per row... vertical scrollbar' — a
    responsive image grid, cropped to squares. */

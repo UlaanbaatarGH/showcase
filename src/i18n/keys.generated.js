@@ -780,4 +780,5 @@ export const GENERATED_KEYS = [
   { key: "My ratings", section: "700. My ratings view" },
   { key: "No value", section: "700. My ratings view" },
   { key: "Other baskets", section: "700. My ratings view" },
+  { key: "Projects", section: "700. My ratings view" },
 ];

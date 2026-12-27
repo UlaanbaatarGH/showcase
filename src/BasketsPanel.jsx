@@ -131,10 +131,10 @@ export default function BasketsPanel({ onClose }) {
               <table className="setup-items">
                 <thead>
                   <tr>
-                    <th style={{ width: '4rem' }}>{t('Active')}</th>
-                    <th>{t('Name')}</th>
-                    <th style={{ width: '8rem' }}>{t('Shortname')}</th>
-                    <th style={{ width: '9rem' }}>{t('Key shortcut')}</th>
+                    <th style={{ width: '12%' }}>{t('Active')}</th>
+                    <th style={{ width: '48%' }}>{t('Name')}</th>
+                    <th style={{ width: '18%' }}>{t('Shortname')}</th>
+                    <th style={{ width: '22%' }}>{t('Key shortcut')}</th>
                   </tr>
                 </thead>
                 <tbody>

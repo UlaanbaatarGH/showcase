@@ -25,8 +25,8 @@ function locationAndCategory(data) {
   return (f) => ({ _location: valueOf(f, location), _category: valueOf(f, category) });
 }
 
-// One titled list of the left panel; rows = [{ key, name, count? }]. Not
-// shown when it has no row.
+// One titled list of the left panel, always open, its rows toggled by a
+// click; rows = [{ key, name, count? }]. Not shown when it has no row.
 function ToggleList({ title, yaguId, rows, selected, onToggle }) {
   if (!rows.length) return null;
   return (
@@ -45,6 +45,68 @@ function ToggleList({ title, yaguId, rows, selected, onToggle }) {
         ))}
       </ul>
     </>
+  );
+}
+
+// SC 261227-66: a filtering list (Project, Location, Category). `selected`
+// empty = all the values, no filter: '(all)' and collapsed at first. Clicking
+// the title opens the whole list, with an All row first; clicking anywhere
+// else closes it, leaving '(p/n)' and the selected values only.
+function FilterList({ title, yaguId, rows, selected, onChange }) {
+  const t = useT('700. My ratings view');
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef(null);
+  const close = () => {
+    setOpen(false);
+    // Every value selected is the same as all.
+    if (selected.size && rows.every((r) => selected.has(r.key))) onChange(new Set());
+  };
+  // Re-registered on each render while open, to close with the latest
+  // selection. Capture phase: the image viewer stops its own clicks.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onClick = (e) => { if (!boxRef.current?.contains(e.target)) close(); };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  });
+  if (!rows.length) return null;
+  const toggleRow = (key) => {
+    const next = new Set(selected);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    onChange(next);
+  };
+  const shown = open ? rows : rows.filter((r) => selected.has(r.key));
+  return (
+    <div className="sc-filter-list" data-yagu-id={yaguId} ref={boxRef}>
+      <button
+        type="button"
+        className="sc-ratings-title"
+        aria-expanded={open}
+        onClick={() => (open ? close() : setOpen(true))}
+      >
+        <span className="sc-filter-list-knob">{open ? '▾' : '▸'}</span>
+        {title}
+        {!open && (
+          <span className="sc-bucket-count">
+            {' '}{selected.size ? `(${shown.length}/${rows.length})` : t('(all)')}
+          </span>
+        )}
+      </button>
+      {(open || shown.length > 0) && (
+        <ul className="sc-buckets">
+          {open && (
+            <li className="novalue" onClick={() => { onChange(new Set()); setOpen(false); }}>{t('All')}</li>
+          )}
+          {shown.map((r) => (
+            <li
+              key={r.key}
+              className={selected.has(r.key) ? 'selected' : ''}
+              onClick={() => toggleRow(r.key)}
+            >{r.name}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -67,7 +129,7 @@ function ToggleList({ title, yaguId, rows, selected, onToggle }) {
 // [My ratings]): `crossProject` loads every project the user can rate in
 // (rating enabled + rater, or admin -- same gate as <menu-view>,
 // FIX503.4.5) and lists them below the rating values; one or several can
-// be selected (all selected on opening). Rating values are matched across
+// be selected (SC 261227-66, all on opening). Rating values are matched across
 // projects by icon, since each project defines its own <table-rating-values>.
 export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegisteredRater, sharedTables = [], bannerRight = {}, onNavigateHome, currentView, onSwitchView, crossProject = false }) {
   // FIX509 i18n
@@ -77,7 +139,8 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
   // mode always holds exactly one.
   const [sets, setSets] = useState(null);
   const [error, setError] = useState(null);
-  // SC 261216-1: slugs of the projects selected in the project list.
+  // SC 261216-1: slugs of the projects selected in the project list; none
+  // selected = all of them (SC 261227-66).
   const [selectedSlugs, setSelectedSlugs] = useState(() => new Set());
   // SC 261206-1510 / SC 261227-52: the selected rows of My basket (rating
   // value key, or 'novalue') and Other basket ('basket:{id}'). Clicking a
@@ -153,7 +216,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
       .then((list) => {
         if (cancelled) return;
         setSets(list);
-        setSelectedSlugs(new Set(list.map((x) => x.slug)));
+        setSelectedSlugs(new Set());
       })
       .catch((e) => { if (!cancelled) setError(e.message || String(e)); });
     return () => { cancelled = true; };
@@ -258,8 +321,9 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
     const tags = locationAndCategory(x.data);
     return (x.data.folders ?? []).map((f) => ({ ...f, _slug: x.slug, ...tags(f) }));
   });
-  const selectedSets = loaded.filter((x) => !crossProject || selectedSlugs.has(x.slug));
-  const projectItems = allFolders.filter((f) => !crossProject || selectedSlugs.has(f._slug));
+  const inScope = (slugOf) => !selectedSlugs.size || selectedSlugs.has(slugOf);
+  const selectedSets = loaded.filter((x) => inScope(x.slug));
+  const projectItems = allFolders.filter((f) => inScope(f._slug));
   const matchesLocation = (f) => !selectedLocations.size || selectedLocations.has(f._location);
   const matchesCategory = (f) => !selectedCategories.size || selectedCategories.has(f._category);
   const folders = projectItems.filter((f) => matchesLocation(f) && matchesCategory(f));
@@ -342,8 +406,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
   const categoryNames = namesOf('_category', matchesLocation, selectedCategories);
 
   // SC 261227-40: the project list shows only in the cross-project view, with
-  // at least 2 projects. Clicking a project adds it to or removes it from
-  // the scope of the other lists.
+  // at least 2 projects. The selected ones are the scope of the other lists.
   const showProjects = crossProject && loaded.length >= 2;
   const toggle = (setSelection, value) => setSelection((prev) => {
     const next = new Set(prev);
@@ -428,26 +491,26 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                 onToggle={(key) => toggle(setSelectedKeys, key)}
               />
               {/* SC 261227-63 Project: names only. */}
-              <ToggleList
+              <FilterList
                 title={t('Project')}
                 yaguId="panel-ratings-projects"
                 rows={showProjects ? loaded.map((x) => ({ key: x.slug, name: x.name })) : []}
                 selected={selectedSlugs}
-                onToggle={(key) => toggle(setSelectedSlugs, key)}
+                onChange={setSelectedSlugs}
               />
-              <ToggleList
+              <FilterList
                 title={t('Location')}
                 yaguId="list-locations"
                 rows={locationNames.map((name) => ({ key: name, name }))}
                 selected={selectedLocations}
-                onToggle={(key) => toggle(setSelectedLocations, key)}
+                onChange={setSelectedLocations}
               />
-              <ToggleList
+              <FilterList
                 title={t('Category')}
                 yaguId="list-categories"
                 rows={categoryNames.map((name) => ({ key: name, name }))}
                 selected={selectedCategories}
-                onToggle={(key) => toggle(setSelectedCategories, key)}
+                onChange={setSelectedCategories}
               />
             </section>
             {/* FIX702.2.2 + .2.2.0 + .2.2.1 + .2.2.2 <panel-rated-images>:

@@ -2859,8 +2859,8 @@ export default function CatalogueView({
         tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae?.isContentEditable;
       // SC 261227-16: in the gallery, the shortcut of an active External
       // Basket pushes the selected thumbnail's Item to it. A digit that is
-      // one of my rating values keeps rating.
-      if (!editable && showAs === 'gallery' && selectedFolderId != null
+      // one of my rating values keeps rating. SC 261227-20: admins only.
+      if (!editable && profile?.is_admin && showAs === 'gallery' && selectedFolderId != null
           && !document.querySelector('.modal-backdrop')) {
         const shortcut = shortcutFromEvent(e);
         const basket = shortcut
@@ -2971,7 +2971,7 @@ export default function CatalogueView({
     showSetup, showColumns, showGrouping, importOpen, importImagesOpen,
     editionMode, displayedFolders, selectedFolderId, images.length,
     data?.rating_setup, isRegisteredRater, data?.folders, isAdminOrManager,
-    showAs, data?.external_baskets,
+    showAs, data?.external_baskets, profile?.is_admin,
   ]);
 
   // Keep the selected row in view when ↑/↓ walks past the panel edge.

@@ -370,8 +370,8 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
 
   // SC 261227-30 Other basket: the External Baskets, common to all
   // projects, in the order they are defined (SC 261227-33), with their
-  // number of items in the project scope (SC 261227-31). The backend sends
-  // them to admins only, so the list is empty for anyone else. An inactive
+  // number of items in the project scope (SC 261227-31). Visible to
+  // every user; only admins put items in them. An inactive
   // basket is listed only while it still holds items.
   const basketKey = (id) => `basket:${id}`;
   const basketBuckets = (loaded[0]?.data.external_baskets ?? [])

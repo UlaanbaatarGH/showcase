@@ -198,9 +198,11 @@ body {
    visual language since FIX702.2.1 says this literally is the 'My
    basket' grouping. */
 .sc-ratings-list { flex: 0 0 auto; }
-/* SC 261227-23: My basket, Other baskets and Projects, each under its title, stacked
-   from the top (each list scrolls when the height runs out). */
-.sc-groups-panel.sc-ratings-list > .sc-buckets { flex: 0 1 auto; }
+/* SC 261227-23: the titled lists are stacked from the top at full height and
+   the panel scrolls as a whole (Category can be long). */
+.sc-groups-panel.sc-ratings-list { overflow-y: auto; scrollbar-gutter: stable; }
+.sc-groups-panel.sc-ratings-list > .sc-buckets { flex: 0 0 auto; overflow: visible; scrollbar-gutter: auto; }
+.sc-ratings-list .sc-buckets li { max-width: 15rem; overflow-wrap: anywhere; }
 .sc-ratings-title {
   flex: 0 0 auto;
   padding: 0.6rem 0.5rem 0;

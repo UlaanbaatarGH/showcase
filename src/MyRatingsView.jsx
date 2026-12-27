@@ -8,6 +8,7 @@ import ItemImageViewer from './viewer/ItemImageViewer.jsx';
 import ClearFlagDialog from './ClearFlagDialog.jsx';
 import { useT } from './i18n/i18n.jsx';
 
+// SC 261206-1477 My basket view (ex My ratings, name kept in the code).
 // FIX700 <view-my-ratings>: give a visual view of the items the user has
 // rated. Deliberately its own file/component rather than a mode flag
 // inside CatalogueView.jsx (per direct instruction to keep the two
@@ -304,10 +305,10 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
           Grouping/Import/Admin/Setup, matching FIX701.2's leaner
           layout diagram. */}
       <div className="sc-topbar" data-yagu-id="panel-my-ratings-header">
-        {/* SC 261216-1: across projects, the title reads My ratings and
+        {/* SC 261216-1: across projects, the title reads My basket and
             there is no View menu (it switches views of one project). */}
         <ProjectHeaderLeft
-          projectName={crossProject ? t('My ratings') : projectName}
+          projectName={crossProject ? t('My basket') : projectName}
           onNavigateHome={onNavigateHome}
           currentView={currentView}
           onSwitchView={onSwitchView}

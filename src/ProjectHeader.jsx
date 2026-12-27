@@ -33,7 +33,8 @@ export function ProjectHeaderLeft({
   const viewMenuRef = useRef(null);
   const viewSwitch = useViewSwitch();
   const canRateView = !!(profile && ratingEnabled && (isRegisteredRater || profile.is_admin));
-  const selectedViewName = currentView === 'my-ratings' ? t('My ratings')
+  // SC 261206-1477 / SC 261221-2: the my-ratings view is named My basket.
+  const selectedViewName = currentView === 'my-ratings' ? t('My basket')
     : currentView?.startsWith('table:')
       ? (sharedTables.find((x) => `table:${x.id}` === currentView)?.name ?? '')
       : t('Catalogue');
@@ -112,7 +113,7 @@ export function ProjectHeaderLeft({
                   data-yagu-id="menu-view-my-ratings"
                   onClick={() => { setViewMenuOpen(false); onSwitchView('my-ratings'); }}
                 >
-                  {currentView === 'my-ratings' ? '✓ ' : ''}{t('My ratings')}</button>
+                  {currentView === 'my-ratings' ? '✓ ' : ''}{t('My basket')}</button>
               </li>}
               {/* SC 261220-4 Shared table View panel, one per table. */}
               {sharedTables.map((tb) => (

@@ -231,8 +231,8 @@ export default function HomeView({ onOpenProject, onOpenMyRatings }) {
             {/* FIX400.2.7 {user}: the signed-in user's name, between
                 Admin and Sign in/out. Only visible when signed in. */}
             <span className="home-user">{profile.login_name}</span>
-            {/* SC 261206-1011 + SC 261216-1 [My ratings]: between {user}
-                and Sign in/out; opens My ratings across projects.
+            {/* SC 261206-1011 + SC 261216-1 [My basket]: between {user}
+                and Sign in/out; opens the My basket view across projects.
                 Same command styling as the others (FIX400.2.10). */}
             <button
               type="button"
@@ -240,7 +240,7 @@ export default function HomeView({ onOpenProject, onOpenMyRatings }) {
               data-yagu-id="button-my-ratings"
               onClick={onOpenMyRatings}
               disabled={editing}
-            >{t('My ratings')}</button>
+            >{t('My basket')}</button>
             {/* FIX400.2.3 + FIX400.2.3.0 + FIX400.2.3.1 + FIX400.4.10
                 <button-sign-out>: icon button, only visible when a
                 user has signed in. */}

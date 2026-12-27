@@ -209,7 +209,8 @@ body {
   font-weight: 600;
   font-size: 0.9rem;
 }
-/* SC 261227-66 filtering lists: the title opens and closes the list. */
+/* SC 261227-66 filtering lists: the title opens and closes the list, and
+   looks the same as the basket titles. */
 .sc-filter-list { flex: 0 0 auto; }
 button.sc-ratings-title {
   display: block;
@@ -218,11 +219,11 @@ button.sc-ratings-title {
   background: transparent;
   color: var(--color-text);
   font-family: inherit;
+  line-height: inherit;
+  margin: 0;
   text-align: left;
   cursor: pointer;
 }
-button.sc-ratings-title:hover { color: var(--color-accent); }
-.sc-filter-list-knob { display: inline-block; width: 1.1em; }
 .sc-filter-list:last-child { padding-bottom: 0.6rem; }
 /* FIX702.2.2.0 <panel-rated-images>: 'checked pattern... squares or
    rectangles... 1 or several image per row... vertical scrollbar' — a

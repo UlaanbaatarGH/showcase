@@ -772,7 +772,6 @@ export const GENERATED_KEYS = [
   { key: "Could not encode image", section: "525. Image viewer panel/Image" },
   { key: "Could not load image", section: "525. Image viewer panel/Image" },
   { key: "Upload failed ({status}) for {filename}", section: "652. Publish" },
-  { key: "(all)", section: "700. My ratings view" },
   { key: "(no project to rate)", section: "700. My ratings view" },
   { key: "(no ratings yet)", section: "700. My ratings view" },
   { key: "All", section: "700. My ratings view" },

@@ -50,9 +50,10 @@ function ToggleList({ title, yaguId, rows, selected, onToggle }) {
 }
 
 // SC 261227-66: a filtering list (Project, Location, Category). `selected`
-// empty = all the values, no filter: '(all)' and collapsed at first. Clicking
-// the title opens the whole list, with an All row first; clicking anywhere
+// empty = all the values, no filter: collapsed at first, with only an All
+// row. Clicking the title opens the whole list, All first; clicking anywhere
 // else closes it, leaving '(p/n)' and the selected values only.
+// SC 261227-67: the title shows even when the list has no value.
 // SC 261227-58: `grouped` lists the values starting with the same word,
 // indented, below a group row showing that word (same rule as the
 // Catalogue's grouping, SC 261226-3); clicking it selects or deselects them
@@ -74,7 +75,6 @@ function FilterList({ title, yaguId, rows, selected, onChange, grouped = false }
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
   });
-  if (!rows.length) return null;
   // One displayed row stands for one value, or for all those of a group.
   const isSelected = (keys) => keys.every((k) => selected.has(k));
   const toggleKeys = (keys) => {
@@ -103,31 +103,29 @@ function FilterList({ title, yaguId, rows, selected, onChange, grouped = false }
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <span className="sc-filter-list-knob">{open ? '▾' : '▸'}</span>
         {title}
-        {!open && (
-          <span className="sc-bucket-count">
-            {' '}{selected.size ? `(${nbSelected}/${rows.length})` : t('(all)')}
-          </span>
+        {!open && selected.size > 0 && (
+          <span className="sc-bucket-count">{' '}({nbSelected}/{rows.length})</span>
         )}
       </button>
-      {(open || lines.length > 0) && (
-        <ul className={`sc-buckets${lines.some((l) => l.indented) ? ' has-words' : ''}`}>
-          {open && (
-            <li className="novalue" onClick={() => { onChange(new Set()); setOpen(false); }}>{t('All')}</li>
-          )}
-          {lines.map((l) => (
-            <li
-              key={l.id}
-              className={[
-                isSelected(l.keys) ? 'selected' : '',
-                l.indented ? 'indented' : '',
-              ].filter(Boolean).join(' ')}
-              onClick={() => toggleKeys(l.keys)}
-            >{l.name}</li>
-          ))}
-        </ul>
-      )}
+      <ul className={`sc-buckets${lines.some((l) => l.indented) ? ' has-words' : ''}`}>
+        {(open || !selected.size) && (
+          <li
+            className={open ? '' : 'selected'}
+            onClick={() => { if (open) { onChange(new Set()); setOpen(false); } else setOpen(true); }}
+          >{t('All')}</li>
+        )}
+        {lines.map((l) => (
+          <li
+            key={l.id}
+            className={[
+              isSelected(l.keys) ? 'selected' : '',
+              l.indented ? 'indented' : '',
+            ].filter(Boolean).join(' ')}
+            onClick={() => toggleKeys(l.keys)}
+          >{l.name}</li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -513,13 +511,15 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                 onToggle={(key) => toggle(setSelectedKeys, key)}
               />
               {/* SC 261227-63 Project: names only. */}
-              <FilterList
-                title={t('Project')}
-                yaguId="panel-ratings-projects"
-                rows={showProjects ? loaded.map((x) => ({ key: x.slug, name: x.name })) : []}
-                selected={selectedSlugs}
-                onChange={setSelectedSlugs}
-              />
+              {showProjects && (
+                <FilterList
+                  title={t('Project')}
+                  yaguId="panel-ratings-projects"
+                  rows={loaded.map((x) => ({ key: x.slug, name: x.name }))}
+                  selected={selectedSlugs}
+                  onChange={setSelectedSlugs}
+                />
+              )}
               <FilterList
                 title={t('Location')}
                 yaguId="list-locations"

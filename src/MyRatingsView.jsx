@@ -38,7 +38,8 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
   const [error, setError] = useState(null);
   // SC 261216-1: slugs of the projects selected in the project list.
   const [selectedSlugs, setSelectedSlugs] = useState(() => new Set());
-  // FIX702.3.1: which rating (by rating_value id, or 'novalue') is
+  // FIX702.3.1: which rating (by rating_value id, or 'novalue') or
+  // External Basket ('basket:{id}') is
   // currently selected in <panel-ratings-list>. Nothing selected by
   // default — the spec only defines what happens on click, not an
   // initial auto-selection.
@@ -197,11 +198,9 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedItemId, selectedSlugs, ratingEnabled, sets, crossProject]);
 
-  // FIX702.2.1: "It is the Grouping for My Ratings without the Grouping
-  // name" — the same auto-managed 'My basket' grouping (FIX373.5.1,
-  // property_id 'rating') CatalogueView's own grouping panel uses, just
-  // without its 'My basket' title and built directly off rating_setup's
-  // own order (not the generic bucketsWithValues() sort-by-label, which
+  // FIX702.2.1 / SC 261227-24 My basket: the same auto-managed 'My basket'
+  // grouping (FIX373.5.1, property_id 'rating') CatalogueView's own
+  // grouping panel uses, built directly off rating_setup's own order (not the generic bucketsWithValues() sort-by-label, which
   // would reorder by rating_value id instead of the admin-defined
   // rating order).
   // Every loaded item, tagged with its project; `folders` keeps only the
@@ -218,11 +217,10 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
     const v = valueById.get(f.my_rating_value_id);
     return v ? valueKey(v) : null;
   };
-  // FIX702.4.1: listed by *decreasing* index in <table-rating-values> —
-  // rating_setup.values already comes back sort_order-ascending (same
-  // order the Rating setup tab and CatalogueView's own grouping use), so
-  // this reverses it for display here specifically. Across projects, the
-  // values of the selected projects in that order, first occurrence kept.
+  // SC 261227-32: listed by increasing rating value, the order of the
+  // Rating setup tab (rating_setup.values comes back in it). Across
+  // projects, the values of the selected projects in that order, first
+  // occurrence kept.
   const ratingValues = (() => {
     const seen = new Map();
     for (const x of selectedSets) {
@@ -230,7 +228,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
         if (!seen.has(valueKey(v))) seen.set(valueKey(v), v);
       }
     }
-    return [...seen.values()].reverse();
+    return [...seen.values()];
   })();
   const ratingBuckets = (() => {
     const counts = new Map();
@@ -252,14 +250,34 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
     return list;
   })();
 
-  // FIX702.3.1: items carrying the selected rating, in their existing
+  // SC 261227-28 Other baskets: the External Baskets, common to all
+  // projects, in the order they are defined (SC 261227-33), with their
+  // number of items in the project scope (SC 261227-31). The backend sends
+  // them to admins only, so the list is empty for anyone else. An inactive
+  // basket is listed only while it still holds items.
+  const basketKey = (id) => `basket:${id}`;
+  const basketBuckets = (loaded[0]?.data.external_baskets ?? [])
+    .map((b) => ({
+      key: basketKey(b.id),
+      name: b.name,
+      isActive: b.is_active,
+      count: folders.filter((f) => f.external_basket_id === b.id).length,
+    }))
+    .filter((b) => b.isActive || b.count > 0);
+
+  // FIX702.3.1: items carrying the selected rating (or, SC 261206-1501, in
+  // the selected basket: one row selected across both lists), in their existing
   // display order — only ones with an actual image are shown (nothing
   // to display otherwise), matching FIX702.2.2.1's "list of images".
-  const selectedFolders = selectedRatingKey == null ? [] : folders.filter((f) => (
-    selectedRatingKey === 'novalue'
-      ? folderKey(f) == null
-      : folderKey(f) === selectedRatingKey
-  ) && f.main_image_url);
+  const isInSelection = (f) => {
+    if (selectedRatingKey === 'novalue') return folderKey(f) == null;
+    if (selectedRatingKey.startsWith('basket:')) {
+      return f.external_basket_id != null && basketKey(f.external_basket_id) === selectedRatingKey;
+    }
+    return folderKey(f) === selectedRatingKey;
+  };
+  const selectedFolders = selectedRatingKey == null
+    ? [] : folders.filter((f) => isInSelection(f) && f.main_image_url);
 
   // SC 261216-1: project list, same pills as the rating values; (n) is
   // the number of items the user rated in that project.
@@ -318,6 +336,8 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                 (.sc-groups-panel/.sc-buckets) for visual consistency
                 with the 'My basket' grouping it's built from. */}
             <section className="sc-groups-panel sc-ratings-list" data-yagu-id="panel-ratings-list">
+              {/* SC 261227-23 layout: My basket, then Other baskets. */}
+              <div className="sc-ratings-title">{t('My basket')}</div>
               <ul className="sc-buckets">
                 {ratingBuckets.map((b) => {
                   const RatingIconComp = b.icon ? RATING_ICONS[b.icon] : null;
@@ -340,7 +360,23 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                   <li className="sc-buckets-empty">{t('(no ratings yet)')}</li>
                 )}
               </ul>
-              {/* SC 261216-1: below the rating values, the projects, listed
+              {basketBuckets.length > 0 && (
+                <>
+                  <div className="sc-ratings-title">{t('Other baskets')}</div>
+                  <ul className="sc-buckets" data-yagu-id="list-other-baskets">
+                    {basketBuckets.map((b) => (
+                      <li
+                        key={b.key}
+                        className={b.key === selectedRatingKey ? 'selected' : ''}
+                        onClick={() => setSelectedRatingKey(b.key === selectedRatingKey ? null : b.key)}
+                      >
+                        {b.name}{' '}<span className="sc-bucket-count">({b.count})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {/* SC 261216-1: below the baskets, the projects, listed
                   the same way; click toggles a project in the selection. */}
               {crossProject && (
                 <ul className="sc-buckets sc-ratings-projects" data-yagu-id="panel-ratings-projects">

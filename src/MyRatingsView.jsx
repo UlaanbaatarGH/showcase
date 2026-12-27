@@ -6,6 +6,7 @@ import { ProjectHeaderLeft, ProjectHeaderRight } from './ProjectHeader.jsx';
 import { RATING_ICONS, IconRatingConflict } from './Icons.jsx';
 import ItemImageViewer from './viewer/ItemImageViewer.jsx';
 import ClearFlagDialog from './ClearFlagDialog.jsx';
+import { wordRows } from './grouping/wordGroups.js';
 import { computePropertyValue } from './properties/formulas.js';
 import { useT } from './i18n/i18n.jsx';
 
@@ -52,7 +53,11 @@ function ToggleList({ title, yaguId, rows, selected, onToggle }) {
 // empty = all the values, no filter: '(all)' and collapsed at first. Clicking
 // the title opens the whole list, with an All row first; clicking anywhere
 // else closes it, leaving '(p/n)' and the selected values only.
-function FilterList({ title, yaguId, rows, selected, onChange }) {
+// SC 261227-58: `grouped` lists the values starting with the same word,
+// indented, below a group row showing that word (same rule as the
+// Catalogue's grouping, SC 261226-3); clicking it selects or deselects them
+// all. Closed, a wholly selected group shows as its group row only.
+function FilterList({ title, yaguId, rows, selected, onChange, grouped = false }) {
   const t = useT('700. My ratings view');
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
@@ -70,12 +75,26 @@ function FilterList({ title, yaguId, rows, selected, onChange }) {
     return () => document.removeEventListener('click', onClick, true);
   });
   if (!rows.length) return null;
-  const toggleRow = (key) => {
+  // One displayed row stands for one value, or for all those of a group.
+  const isSelected = (keys) => keys.every((k) => selected.has(k));
+  const toggleKeys = (keys) => {
     const next = new Set(selected);
-    if (next.has(key)) next.delete(key); else next.add(key);
+    const remove = isSelected(keys);
+    for (const k of keys) { if (remove) next.delete(k); else next.add(k); }
     onChange(next);
   };
-  const shown = open ? rows : rows.filter((r) => selected.has(r.key));
+  const lines = [];
+  let groupShown = false; // closed: the current group's row is enough
+  for (const w of wordRows(rows.map((r) => ({ ...r, label: r.name })), () => grouped)) {
+    if (w.buckets) {
+      const keys = w.buckets.map((b) => b.key);
+      groupShown = !open && isSelected(keys);
+      if (open || groupShown) lines.push({ id: `word:${w.wordKey}`, name: w.word, keys });
+    } else if (open || (selected.has(w.bucket.key) && !(w.indented && groupShown))) {
+      lines.push({ id: `value:${w.bucket.key}`, name: w.bucket.name, keys: [w.bucket.key], indented: open && w.indented });
+    }
+  }
+  const nbSelected = rows.filter((r) => selected.has(r.key)).length;
   return (
     <div className="sc-filter-list" data-yagu-id={yaguId} ref={boxRef}>
       <button
@@ -88,21 +107,24 @@ function FilterList({ title, yaguId, rows, selected, onChange }) {
         {title}
         {!open && (
           <span className="sc-bucket-count">
-            {' '}{selected.size ? `(${shown.length}/${rows.length})` : t('(all)')}
+            {' '}{selected.size ? `(${nbSelected}/${rows.length})` : t('(all)')}
           </span>
         )}
       </button>
-      {(open || shown.length > 0) && (
-        <ul className="sc-buckets">
+      {(open || lines.length > 0) && (
+        <ul className={`sc-buckets${lines.some((l) => l.indented) ? ' has-words' : ''}`}>
           {open && (
             <li className="novalue" onClick={() => { onChange(new Set()); setOpen(false); }}>{t('All')}</li>
           )}
-          {shown.map((r) => (
+          {lines.map((l) => (
             <li
-              key={r.key}
-              className={selected.has(r.key) ? 'selected' : ''}
-              onClick={() => toggleRow(r.key)}
-            >{r.name}</li>
+              key={l.id}
+              className={[
+                isSelected(l.keys) ? 'selected' : '',
+                l.indented ? 'indented' : '',
+              ].filter(Boolean).join(' ')}
+              onClick={() => toggleKeys(l.keys)}
+            >{l.name}</li>
           ))}
         </ul>
       )}
@@ -511,6 +533,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                 rows={categoryNames.map((name) => ({ key: name, name }))}
                 selected={selectedCategories}
                 onChange={setSelectedCategories}
+                grouped
               />
             </section>
             {/* FIX702.2.2 + .2.2.0 + .2.2.1 + .2.2.2 <panel-rated-images>:

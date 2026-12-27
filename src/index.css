@@ -1085,8 +1085,9 @@ body {
   margin-top: 0.2rem;
 }
 .sc-gallery-rating-icon, .sc-gallery-conflict { vertical-align: middle; }
-/* SC 261227-18: External Basket shortname, after the rating icons. */
+/* SC 261227-18: External Basket shortname in yellow, after the rating icons. */
 .sc-gallery-basket {
+  color: #facc15;
   display: inline-block;
   margin-left: 0.3rem;
   padding: 0 0.35rem;

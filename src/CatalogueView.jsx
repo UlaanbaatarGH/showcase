@@ -4,6 +4,7 @@ import AdminMenu from './AdminMenu.jsx';
 import SetupPanel from './SetupPanel.jsx';
 import ShowcaseViewSetupPanel from './ShowcaseViewSetupPanel.jsx';
 import ShowcaseImageCanvas from './viewer/ShowcaseImageCanvas.jsx';
+import ClearFlagDialog from './ClearFlagDialog.jsx';
 import ShowcaseImgListEditor from './viewer/ShowcaseImgListEditor.jsx';
 import ItemDetailsPanel from './ItemDetailsPanel.jsx';
 import { bakeRotatedCrop } from './viewer/ShowcaseImageCanvas.jsx';
@@ -266,24 +267,6 @@ function stagedMainThumb(rows) {
   const main = live.find((r) => r.is_main) || live[0];
   if (!main || !main.localFile) return null;
   return { main_image_url: main.url, main_image_thumb_url: null, main_rotation: main.rotation || 0, main_crop: main.crop || null };
-}
-
-// SC 261206-1284: clearing a flag that has notes -- overlay popup
-// reminding the notes, with Cancel and Clear flag.
-function ClearFlagDialog({ notes, onCancel, onClear }) {
-  const tt = useT('502. Catalogue view');
-  return (
-    <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal confirm-dialog" data-yagu-id="dialog-clear-flag" onClick={(e) => e.stopPropagation()}>
-        <div className="confirm-dialog-title">{tt('Clear flag?')}</div>
-        <div className="confirm-dialog-message sc-clear-flag-notes">{notes}</div>
-        <div className="confirm-dialog-actions">
-          <button type="button" className="btn-cancel" onClick={onCancel} autoFocus>{tt('Cancel')}</button>
-          <button type="button" className="btn-primary" onClick={onClear}>{tt('Clear flag')}</button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 export default function CatalogueView({

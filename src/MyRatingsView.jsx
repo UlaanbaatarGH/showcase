@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { getShowcase, listProjects, setMyRating } from './data/backend.js';
+import { getShowcase, listProjects, setItemFlag, setMyComment, setMyRating } from './data/backend.js';
 import { useAuth } from './AuthContext.jsx';
 import { projectSlug } from './router.js';
 import { ProjectHeaderLeft, ProjectHeaderRight } from './ProjectHeader.jsx';
 import { RATING_ICONS, IconRatingConflict } from './Icons.jsx';
-import ItemDetailsPanel from './ItemDetailsPanel.jsx';
+import ItemImageViewer from './viewer/ItemImageViewer.jsx';
+import ClearFlagDialog from './ClearFlagDialog.jsx';
 import { useT } from './i18n/i18n.jsx';
 
 // FIX700 <view-my-ratings>: give a visual view of the items the user has
@@ -47,36 +48,37 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
   // FIX702.3.1 and FIX702.3.3), but the keyboard shortcuts need a
   // target, same as <panel-item>'s own selectedFolderId.
   const [selectedItemId, setSelectedItemId] = useState(null);
-  // FIX702.2.10: slidable vertical splitter between <panel-rated-images>
-  // and <panel-item-details> — same drag-resize mechanics as
-  // CatalogueView.jsx's list/viewer splitter (own localStorage key,
-  // own state), mirrored since the resizable panel sits on the right
-  // here instead of the left.
-  const [detailsWidth, setDetailsWidth] = useState(() => {
-    const saved = Number(localStorage.getItem('sc-my-ratings-details-width'));
-    return Number.isFinite(saved) && saved > 200 ? saved : 360;
+  // SC 261206-1284: item whose flag has notes, waiting for confirmation.
+  const [clearFlagId, setClearFlagId] = useState(null);
+  // SC 261206-1508: slidable vertical splitter between the rated images and
+  // the right column, now the image viewer (SC 261206-1480), hence its own
+  // storage key: a width chosen for the former details would be too narrow.
+  const [viewerWidth, setViewerWidth] = useState(() => {
+    const saved = Number(localStorage.getItem('sc-my-ratings-viewer-width'));
+    return saved > 200 ? saved : Math.max(360, Math.round(window.innerWidth * 0.45));
   });
   const mainRef = useRef(null);
   const onSplitterDown = (e) => {
     e.preventDefault();
     const mainRect = mainRef.current?.getBoundingClientRect();
     const startX = e.clientX;
-    const startW = detailsWidth;
+    const startW = viewerWidth;
+    let width = startW;
     const minImages = 240;
-    const minDetails = 240;
+    const minViewer = 240;
     const move = (ev) => {
       const dx = ev.clientX - startX;
-      const maxDetails = (mainRect?.width ?? 1200) - minImages - 6;
-      // Dragging right shrinks the details panel — it's anchored to the
+      const maxViewer = (mainRect?.width ?? 1200) - minImages - 6;
+      // Dragging right shrinks the viewer — it's anchored to the
       // right edge here, the opposite relationship from CatalogueView's
       // list (left-anchored, grows when dragged right).
-      const next = Math.max(minDetails, Math.min(maxDetails, startW - dx));
-      setDetailsWidth(next);
+      width = Math.max(minViewer, Math.min(maxViewer, startW - dx));
+      setViewerWidth(width);
     };
     const up = () => {
       window.removeEventListener('mousemove', move);
       window.removeEventListener('mouseup', up);
-      try { localStorage.setItem('sc-my-ratings-details-width', String(detailsWidth)); }
+      try { localStorage.setItem('sc-my-ratings-viewer-width', String(width)); }
       catch { /* ignore */ }
     };
     window.addEventListener('mousemove', move);
@@ -112,13 +114,13 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, crossProject, profile?.id]);
 
-  // Patch one item's my_rating_value_id inside whichever project holds it.
-  const patchFolder = (folderId, ratingValueId) => setSets((prev) => (prev ?? []).map((x) => ({
+  // Patch one item inside whichever project holds it.
+  const patchFolder = (folderId, patch) => setSets((prev) => (prev ?? []).map((x) => ({
     ...x,
     data: {
       ...x.data,
       folders: (x.data.folders ?? []).map((f) => (
-        f.id === folderId ? { ...f, my_rating_value_id: ratingValueId } : f
+        f.id === folderId ? { ...f, ...patch } : f
       )),
     },
   })));
@@ -143,12 +145,26 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
     const prevFolder = allFolders.find((f) => f.id === folderId);
     const prevRatingValueId = prevFolder?.my_rating_value_id ?? null;
     const ownerSlug = prevFolder?._slug;
-    patchFolder(folderId, ratingValueId);
+    patchFolder(folderId, { my_rating_value_id: ratingValueId });
     setMyRating(folderId, ratingValueId)
       .then(() => getShowcase(ownerSlug).then((d) => setSets((prev) => (prev ?? []).map((x) => (
         x.slug === ownerSlug ? { ...x, data: d } : x
       )))).catch(() => {}))
-      .catch(() => patchFolder(folderId, prevRatingValueId));
+      .catch(() => patchFolder(folderId, { my_rating_value_id: prevRatingValueId }));
+  };
+
+  // SC 261219-3 user comment and SC 261218-2 flag, from the image viewer:
+  // optimistic, reverted when the backend refuses.
+  const handleSaveComment = (folderId, comment) => {
+    const prev = allFolders.find((f) => f.id === folderId)?.my_comment ?? '';
+    patchFolder(folderId, { my_comment: comment });
+    setMyComment(folderId, comment).catch(() => patchFolder(folderId, { my_comment: prev }));
+  };
+  const handleSetFlag = (folderId, flagged, clearNotes = false) => {
+    const f = allFolders.find((x) => x.id === folderId);
+    const prev = { is_flagged: f?.is_flagged ?? false, flag_notes: f?.flag_notes ?? '' };
+    patchFolder(folderId, clearNotes ? { is_flagged: flagged, flag_notes: '' } : { is_flagged: flagged });
+    setItemFlag(folderId, flagged, clearNotes ? '' : undefined).catch(() => patchFolder(folderId, prev));
   };
 
   useEffect(() => {
@@ -156,9 +172,18 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
       const ae = document.activeElement;
       const tag = ae?.tagName;
       const editable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae?.isContentEditable;
-      if (editable || !(crossProject || ratingEnabled) || selectedItemId == null || !/^[0-9]$/.test(e.key)) return;
+      if (editable || !(crossProject || ratingEnabled) || selectedItemId == null || !/^[0-9]$/.test(e.key)
+        || document.querySelector('.modal-backdrop')) return;
       e.preventDefault();
-      if (e.key === '0') {
+      // SC 261218-1 / SC 261218-2: '9' is the flag for a data manager of the
+      // item's project, before rating, as in the Catalogue.
+      if (e.key === '9' && data?.project?.is_admin_or_manager && selectedItemFolder) {
+        if (selectedItemFolder.is_flagged && (selectedItemFolder.flag_notes ?? '').trim()) {
+          setClearFlagId(selectedItemId);
+        } else {
+          handleSetFlag(selectedItemId, !selectedItemFolder.is_flagged);
+        }
+      } else if (e.key === '0') {
         handleSetRating(selectedItemId, null);
       } else {
         // SC 261216-1: digits follow the selected item's own project values.
@@ -170,7 +195,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedItemId, ratingEnabled, sets, crossProject]);
+  }, [selectedItemId, selectedSlugs, ratingEnabled, sets, crossProject]);
 
   // FIX702.2.1: "It is the Grouping for My Ratings without the Grouping
   // name" — the same auto-managed 'My basket' grouping (FIX373.5.1,
@@ -249,18 +274,10 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
     return next;
   });
 
-  // FIX702.2.3 <panel-item-details>: same ItemDetailsPanel.jsx
-  // CatalogueView.jsx's Details tab uses (FIX518, extracted out so
-  // this is a real reuse, not a duplicate) — view-mode only, no
-  // edit-mode props passed since My ratings has no edit affordance.
+  // SC 261206-1480 / SC 261206-1511: the selected item, shown in the viewer.
   const selectedItemFolder = folders.find((f) => f.id === selectedItemId) ?? null;
-  // Details come from the selected item's own project.
+  // Captions and roles come from the selected item's own project.
   const data = (loaded.find((x) => x.slug === selectedItemFolder?._slug) ?? loaded[0])?.data ?? null;
-  const properties = data?.properties ?? [];
-  const propertiesByLabel = new Map(properties.map((p) => [p.label, p]));
-  const deletedPropertyId = data?.view_setup?.item_filters?.deleted_property_id ?? null;
-  const folderColumnName = data?.view_setup?.showcase?.folder_column_name || '#';
-  const detailFolders = allFolders.filter((f) => f._slug === selectedItemFolder?._slug);
 
   return (
     // FIX700.0 <view-my-ratings>: reuses <panel-project-home> (FIX401.0)
@@ -289,7 +306,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
       </div>
       {/* FIX702 / FIX702.0 <panel-my-ratings-content> / FIX702.2.0
           (updated): three columns — ratings list, checked image
-          pattern, item details — the last two split by a slidable
+          pattern, image viewer (SC 261206-1480) — the last two split by a slidable
           splitter (FIX702.2.10). */}
       <div className="sc-my-ratings-content" data-yagu-id="panel-my-ratings-content" ref={mainRef}>
         {error && <div className="sc-viewer-err">{error}</div>}
@@ -348,8 +365,8 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
             <section className="sc-rated-images" data-yagu-id="panel-rated-images">
               {selectedFolders.map((f) => (
                 // FIX702.3.2 (updated): click selects the image and
-                // opens/refreshes <panel-item-details> below — the
-                // latter is automatic, ItemDetailsPanel re-renders off
+                // refreshes the image viewer on the right — the
+                // latter is automatic, ItemImageViewer re-renders off
                 // selectedItemFolder whenever selectedItemId changes.
                 // FIX702.3.3: selecting also enables the 0-9 keyboard
                 // rating shortcuts.
@@ -390,7 +407,7 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
               ))}
             </section>
             {/* FIX702.2.10: slidable vertical splitter between
-                <panel-rated-images> and <panel-item-details>, same
+                <panel-rated-images> and the image viewer, same
                 drag mechanics as CatalogueView.jsx's list/viewer one. */}
             <div
               className="sc-splitter"
@@ -399,19 +416,20 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
               aria-orientation="vertical"
               title={t('Drag to resize')}
             />
-            {/* FIX702.2.3 + .2.3.0 <panel-item-details>: existing panel
-                (FIX518), reused via ItemDetailsPanel.jsx. View-mode
-                only — no edition affordance defined for My ratings. */}
-            <section className="sc-viewer sc-my-ratings-details" style={{ width: detailsWidth, flex: '0 0 auto' }}>
-              <ItemDetailsPanel
-                folder={selectedItemFolder}
-                folders={detailFolders}
-                properties={properties}
-                propertiesByLabel={propertiesByLabel}
-                deletedPropertyId={deletedPropertyId}
-                folderColumnName={folderColumnName}
-              />
+            {/* SC 261206-1480 Image viewer panel/Image: replaces the item
+                details as the right column. */}
+            <section className="sc-viewer" data-yagu-id="panel-item-viewer" style={{ width: viewerWidth, flex: '0 0 auto' }}>
+              <div className="sc-viewer-body">
+                <ItemImageViewer folder={selectedItemFolder} data={data} onSaveComment={handleSaveComment} />
+              </div>
             </section>
+            {clearFlagId != null && (
+              <ClearFlagDialog
+                notes={allFolders.find((f) => f.id === clearFlagId)?.flag_notes ?? ''}
+                onCancel={() => setClearFlagId(null)}
+                onClear={() => { handleSetFlag(clearFlagId, false, true); setClearFlagId(null); }}
+              />
+            )}
           </>
         )}
       </div>

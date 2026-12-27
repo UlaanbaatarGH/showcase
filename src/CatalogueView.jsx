@@ -1058,6 +1058,13 @@ export default function CatalogueView({
   const [galleryPropertyId, setGalleryPropertyId] = useState(null);
   // SC 261218-11 Filter by > Flagged: gallery lists only flagged items.
   const [galleryFlaggedOnly, setGalleryFlaggedOnly] = useState(false);
+  // SC 261227-20: why a push to an External Basket was refused, 4 s.
+  const [basketMessage, setBasketMessage] = useState(null);
+  useEffect(() => {
+    if (!basketMessage) return undefined;
+    const timer = setTimeout(() => setBasketMessage(null), 4000);
+    return () => clearTimeout(timer);
+  }, [basketMessage]);
   // SC 261206-1284: folder id whose flag (with notes) awaits clearing.
   const [clearFlagId, setClearFlagId] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -2660,14 +2667,32 @@ export default function CatalogueView({
   // SC 261227-15 Push to External Basket, optimistic like the flag. The
   // shortcut of the basket the Item is already in takes it out.
   const handlePushToBasket = (folderId, basketId) => {
-    const prev = (data?.folders ?? []).find((f) => f.id === folderId)?.external_basket_id ?? null;
+    const folder = (data?.folders ?? []).find((f) => f.id === folderId);
+    const prev = folder?.external_basket_id ?? null;
     const next = prev === basketId ? null : basketId;
+    // SC 261227-20: only an Item with no rating, or only red cross ratings,
+    // whoever rated it (ignored when rating is off). Taking it out is
+    // always allowed. The backend checks the same rule.
+    const values = data?.rating_setup?.values ?? [];
+    const hasOtherRating = !!data?.rating_setup?.enabled
+      && Object.values(folder?.ratings_by_user ?? {}).some((id) => {
+        const rv = values.find((v) => v.id === id);
+        return rv && rv.icon !== 'no';
+      });
+    if (next != null && hasOtherRating) {
+      setBasketMessage({ text: tt('Not pushed: the Item has a rating other than a red cross.') });
+      return;
+    }
+    setBasketMessage(null);
     const apply = (v) => setData((d) => ({
       ...d,
       folders: (d.folders ?? []).map((f) => (f.id === folderId ? { ...f, external_basket_id: v } : f)),
     }));
     apply(next);
-    setItemExternalBasket(folderId, next).catch(() => apply(prev));
+    setItemExternalBasket(folderId, next).catch((e) => {
+      apply(prev);
+      setBasketMessage({ text: e.message || String(e) });
+    });
   };
 
   // SC 261227-18: shortname of the Item's External Basket (its name when
@@ -4824,7 +4849,10 @@ export default function CatalogueView({
           onOk={() => setGsheetOpenErrors(null)}
         />
       )}
-            {clearFlagId != null && (
+            {basketMessage && (
+        <div className="sc-basket-message" role="status">{basketMessage.text}</div>
+      )}
+      {clearFlagId != null && (
         <ClearFlagDialog
           notes={(data.folders ?? []).find((f) => f.id === clearFlagId)?.flag_notes ?? ''}
           onCancel={() => setClearFlagId(null)}

@@ -523,6 +523,7 @@ export const GENERATED_KEYS = [
   { key: "No item selected.", section: "502. Catalogue view" },
   { key: "No items match the current filter.", section: "502. Catalogue view" },
   { key: "No sorting", section: "502. Catalogue view" },
+  { key: "Not pushed: the Item has a rating other than a red cross.", section: "502. Catalogue view" },
   { key: "Ok", section: "502. Catalogue view" },
   { key: "OK", section: "502. Catalogue view" },
   { key: "Open properties gsheet", section: "502. Catalogue view" },

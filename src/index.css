@@ -1088,6 +1088,19 @@ body {
   font-size: 0.75rem;
   vertical-align: middle;
 }
+/* SC 261227-20: push refused, short message at the bottom. */
+.sc-basket-message {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  max-width: calc(100% - 2rem);
+  padding: 0.5rem 1rem;
+  background: #7f1d1d;
+  color: #fff;
+  border-radius: 6px;
+  z-index: 1000;
+}
 /* SC 261227-3 Admin/Baskets panel. */
 .modal.baskets-panel {
   width: min(720px, 100%);

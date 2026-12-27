@@ -257,6 +257,24 @@ button.sc-ratings-title {
   border-radius: 4px;
   background: var(--color-bg-lighter);
 }
+/* Item without an image: same tile as the gallery's (.sc-gallery-cell-blank),
+   with its category to recognize it. */
+.sc-rated-image-blank {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  overflow: hidden;
+  text-align: center;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: #fff;
+  background: #000;
+  border-radius: 4px;
+}
 /* FIX702.4.4 + FIX702.4.3 (updated): caption row below the image — ref
    and (when present) the conflict icon flow inline together, centred
    as one unit, separated by a plain space character. Literal white

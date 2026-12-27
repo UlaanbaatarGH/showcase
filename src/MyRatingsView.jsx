@@ -154,6 +154,7 @@ function FilterList({ title, yaguId, rows, selected, onChange, grouped = false }
 export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegisteredRater, sharedTables = [], bannerRight = {}, onNavigateHome, currentView, onSwitchView, crossProject = false }) {
   // FIX509 i18n
   const t = useT('700. My ratings view');
+  const tc = useT('502. Catalogue view'); // labels shared with the gallery
   const { profile } = useAuth();
   // One entry per loaded project: { slug, name, data }. Single-project
   // mode always holds exactly one.
@@ -404,12 +405,12 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
     .filter((b) => b.isActive || b.count > 0 || selectedKeys.has(b.key));
 
   // Items of the selected ratings and baskets (an item shows when it matches
-  // any selected row), in their existing display order — only ones with an
-  // actual image are shown (nothing to display otherwise), matching
-  // FIX702.2.2.1's "list of images".
+  // any selected row), in their existing display order. An item without an
+  // image is an item like the others: shown too, as a blank tile, so that the
+  // counts match and it can be rated.
   const isInSelection = (f) => selectedKeys.has(folderKey(f) ?? 'novalue')
     || (f.external_basket_id != null && selectedKeys.has(basketKey(f.external_basket_id)));
-  const selectedFolders = folders.filter((f) => isInSelection(f) && f.main_image_url);
+  const selectedFolders = folders.filter(isInSelection);
 
   // SC 261227-55 / SC 261227-58: the names in alphabetical order, taken from
   // the items of the selected ratings and baskets (all items while none is
@@ -556,14 +557,21 @@ export default function MyRatingsView({ slug, projectName, ratingEnabled, isRegi
                       publication (FIX371.6.2.1 / FIX670.20.4), falling
                       back to the full image for items from before
                       thumbnails existed. */}
-                  <img
-                    src={f.main_image_thumb_url || f.main_image_url}
-                    alt={f.name}
-                    loading="lazy"
-                    onError={(e) => {
-                      if (e.target.src !== f.main_image_url) e.target.src = f.main_image_url;
-                    }}
-                  />
+                  {f.main_image_url ? (
+                    <img
+                      src={f.main_image_thumb_url || f.main_image_url}
+                      alt={f.name}
+                      loading="lazy"
+                      onError={(e) => {
+                        if (e.target.src !== f.main_image_url) e.target.src = f.main_image_url;
+                      }}
+                    />
+                  ) : (
+                    <div className="sc-rated-image-blank">
+                      <span>{tc('No image')}</span>
+                      {f._category && <span>{f._category}</span>}
+                    </div>
+                  )}
                   {/* FIX702.4.4 + FIX702.4.3 (updated): caption row below
                       the image — item ref (folder.name), white, centred
                       (FIX702.4.4), with a conflicting rating's red bold

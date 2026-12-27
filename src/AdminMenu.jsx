@@ -6,6 +6,7 @@ import MessagesPanel from './MessagesPanel.jsx';
 import VersionsPanel from './VersionsPanel.jsx';
 import SharedDataPanel from './SharedDataPanel.jsx';
 import LanguagesPanel from './LanguagesPanel.jsx';
+import BasketsPanel from './BasketsPanel.jsx';
 import { useAuth } from './AuthContext.jsx';
 import { setMaintenanceMode } from './data/backend.js';
 import { useT } from './i18n/i18n.jsx';
@@ -19,7 +20,7 @@ import { useT } from './i18n/i18n.jsx';
 // rendered on a project page); FIX410.1.1.5 Versions →
 // <panel-app-versions>. SC 261217-2 Languages → <panel-languages>.
 // SC 261206-835 layout: Visits, Users, Projects, Shared data,
-// Messages, Languages, Versions, In maintenance.
+// External baskets (SC 261227-1, admin only), Messages, Languages, Versions, In maintenance.
 export default function AdminMenu({ className = '', projectId = null }) {
   // FIX509 i18n
   const t = useT('410. Admin menu');
@@ -30,6 +31,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
   const [usersOpen, setUsersOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [sharedOpen, setSharedOpen] = useState(false);
+  const [basketsOpen, setBasketsOpen] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [languagesOpen, setLanguagesOpen] = useState(false);
@@ -90,6 +92,17 @@ export default function AdminMenu({ className = '', projectId = null }) {
                 onClick={() => { setOpen(false); setSharedOpen(true); }}
               >{t('Shared data')}</button>
             </li>
+            {isAdmin && (
+              <li>
+                {/* SC 261227-1: opens the Admin/Baskets panel. */}
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-yagu-id="menu-option-external-baskets"
+                  onClick={() => { setOpen(false); setBasketsOpen(true); }}
+                >{t('External baskets')}</button>
+              </li>
+            )}
             <li>
               {/* FIX410.1.1.4 + FIX410.1.1.4.1 <menu-option-messages>:
                   opens <panel-message-list>, scoped to the current
@@ -147,6 +160,7 @@ export default function AdminMenu({ className = '', projectId = null }) {
       {usersOpen && <UsersPanel onClose={() => setUsersOpen(false)} />}
       {projectsOpen && <ProjectsPanel onClose={() => setProjectsOpen(false)} />}
       {sharedOpen && <SharedDataPanel onClose={() => setSharedOpen(false)} />}
+      {basketsOpen && <BasketsPanel onClose={() => setBasketsOpen(false)} />}
       {messagesOpen && (
         <MessagesPanel
           onClose={() => setMessagesOpen(false)}

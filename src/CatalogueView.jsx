@@ -1,4 +1,5 @@
 ﻿import { useEffect, useMemo, useState, useRef, useReducer } from 'react';
+import { shortcutFromEvent } from './basketShortcut.js';
 import AdminMenu from './AdminMenu.jsx';
 import SetupPanel from './SetupPanel.jsx';
 import ShowcaseViewSetupPanel from './ShowcaseViewSetupPanel.jsx';
@@ -27,7 +28,7 @@ import { wordRows } from './grouping/wordGroups.js';
 import { normalizeGroups } from './grouping/groups.js';
 import { useAuth } from './AuthContext.jsx';
 import {
-  getShowcase, getFolderImages, trackVisit, setFolderZoomFactor, setMyRating, setMyComment, setItemFlag, setItemFlagNotes,
+  getShowcase, getFolderImages, trackVisit, setFolderZoomFactor, setMyRating, setMyComment, setItemFlag, setItemFlagNotes, setItemExternalBasket,
   listProjects, saveSetup,
   createFolder, renameFolder, deleteFolder, isLocalModeActive, createLocalProject,
 } from './data/backend.js';
@@ -2656,6 +2657,32 @@ export default function CatalogueView({
     setItemFlag(folderId, flagged, clearNotes ? '' : undefined).catch(() => apply(prev));
   };
 
+  // SC 261227-15 Push to External Basket, optimistic like the flag. The
+  // shortcut of the basket the Item is already in takes it out.
+  const handlePushToBasket = (folderId, basketId) => {
+    const prev = (data?.folders ?? []).find((f) => f.id === folderId)?.external_basket_id ?? null;
+    const next = prev === basketId ? null : basketId;
+    const apply = (v) => setData((d) => ({
+      ...d,
+      folders: (d.folders ?? []).map((f) => (f.id === folderId ? { ...f, external_basket_id: v } : f)),
+    }));
+    apply(next);
+    setItemExternalBasket(folderId, next).catch(() => apply(prev));
+  };
+
+  // SC 261227-18: shortname of the Item's External Basket (its name when
+  // it has no shortname).
+  const renderBasketShortname = (folder) => {
+    if (folder?.external_basket_id == null) return null;
+    const basket = (data?.external_baskets ?? []).find((b) => b.id === folder.external_basket_id);
+    if (!basket) return null;
+    return (
+      <span className="sc-gallery-basket" data-yagu-id="label-external-basket" title={basket.name}>
+        {basket.shortname || basket.name}
+      </span>
+    );
+  };
+
   // FIX525.3.5.2: the small red flag, top-left of the image -- visible to
   // any viewer once set (only setting/clearing it is Manager-gated, not
   // seeing it).
@@ -2822,6 +2849,22 @@ export default function CatalogueView({
       const tag = ae?.tagName;
       const editable =
         tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae?.isContentEditable;
+      // SC 261227-16: in the gallery, the shortcut of an active External
+      // Basket pushes the selected thumbnail's Item to it. A digit that is
+      // one of my rating values keeps rating.
+      if (!editable && showAs === 'gallery' && selectedFolderId != null
+          && !document.querySelector('.modal-backdrop')) {
+        const shortcut = shortcutFromEvent(e);
+        const basket = shortcut
+          && (data?.external_baskets ?? []).find((b) => b.is_active && b.shortcut === shortcut);
+        const rates = !editionMode && data?.rating_setup?.enabled && isRegisteredRater
+          && /^[1-9]$/.test(shortcut) && !!data.rating_setup.values?.[Number(shortcut) - 1];
+        if (basket && !rates) {
+          e.preventDefault();
+          if (!e.repeat) handlePushToBasket(selectedFolderId, basket.id);
+          return;
+        }
+      }
       // FIX525.3.5 / FIX525.3.5.0 <action-item-flagging> / FIX511.3.5 (same
       // action, also effective from the plain item list/gallery per
       // FIX510.3.5's convention): '9' toggles the small red flag on the
@@ -2920,6 +2963,7 @@ export default function CatalogueView({
     showSetup, showColumns, showGrouping, importOpen, importImagesOpen,
     editionMode, displayedFolders, selectedFolderId, images.length,
     data?.rating_setup, isRegisteredRater, data?.folders, isAdminOrManager,
+    showAs, data?.external_baskets,
   ]);
 
   // Keep the selected row in view when ↑/↓ walks past the panel edge.
@@ -4134,6 +4178,7 @@ export default function CatalogueView({
                           {f.has_rating_conflict && (
                             <IconRatingConflict size={14} className="sc-gallery-conflict" />
                           )}
+                          {renderBasketShortname(f)}
                         </div>
                       </div>
                     );

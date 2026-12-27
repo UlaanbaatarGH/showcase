@@ -73,6 +73,10 @@ export const getProjectSharedTable = impl.getProjectSharedTable;
 export const getSharedTableSetup = impl.getSharedTableSetup;
 export const saveSharedTableSetup = impl.saveSharedTableSetup;
 export const setSharedTableValidation = impl.setSharedTableValidation;
+// SC 261227-2 External Baskets.
+export const listExternalBaskets = impl.listExternalBaskets;
+export const saveExternalBaskets = impl.saveExternalBaskets;
+export const setItemExternalBasket = impl.setItemExternalBasket;
 export const listLanguages = impl.listLanguages;
 export const createLanguage = impl.createLanguage;
 export const updateLanguage = impl.updateLanguage;

@@ -267,6 +267,19 @@ export default {
       method: 'POST',
       body: notes === undefined ? { flagged } : { flagged, notes },
     }),
+  // SC 261227-15 Push to External Basket; basketId null = no basket.
+  setItemExternalBasket: (folderId, basketId) =>
+    call(`/api/folders/${encodeURIComponent(folderId)}/external-basket`, {
+      method: 'POST',
+      body: { basket_id: basketId },
+    }),
+  // SC 261227-2 Admin/Baskets panel: read and save the whole list.
+  listExternalBaskets: () => call('/api/admin/external-baskets'),
+  saveExternalBaskets: (items, deletedIds) =>
+    call('/api/admin/external-baskets', {
+      method: 'POST',
+      body: { items, deleted_ids: deletedIds },
+    }),
   // SC 261218-7 <item-flag-notes>: notes only, flag state unchanged.
   setItemFlagNotes: (folderId, notes) =>
     call(`/api/folders/${encodeURIComponent(folderId)}/flag`, { method: 'POST', body: { notes } }),

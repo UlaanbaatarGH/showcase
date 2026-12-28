@@ -62,7 +62,7 @@ function useImageClipboard() {
   return imageClipboardItems;
 }
 
-// FIX521 / SC 261206-1303 <panel-showcase-img-list-editor>: replaces the image viewer when
+// FIX521 / SC 261206-1303 / SC 261206-1306 <panel-showcase-img-list-editor>: replaces the image viewer when
 // the user clicks <button-edit> on the Images tab (FIX515.3.2.1).
 //
 // Left panel: <table-item-img-info> — one row per image, columns
@@ -1515,7 +1515,8 @@ export default function ShowcaseImgListEditor({
         tabIndex={0}
         onKeyDown={onTableKeyDown}
       >
-        {/* FIX521.2.1.10 (updated): toolbar sits above the table header. */}
+        {/* FIX521.2.1.10 (updated): toolbar sits above the table header.
+            SC 261228-20 Up, SC 261228-19 / SC 261228-21 Down. */}
         <div className="sc-img-list-reorder">
           <button
             type="button"
@@ -1902,7 +1903,7 @@ export default function ShowcaseImgListEditor({
           </tbody>
         </table>
         </div>
-        {/* FIX521.2.1.20 <panel-image-dropping>: drop area at the bottom of
+        {/* FIX521.2.1.20 / SC 261228-29 <panel-image-dropping>: drop area at the bottom of
             the list, both local app and website. FIX610.3.10[ex-610.3.8]:
             local app stages the drop like <command-local-add-img>; the
             website has no staging concept, so it uploads immediately
@@ -1938,6 +1939,9 @@ export default function ShowcaseImgListEditor({
       <div className="sc-img-list-editor-pane">
         {currentImage ? (
           <>
+            {/* SC 261228-22 Crop, SC 261228-23 fine rotation slider,
+                SC 261228-24 / SC 261228-25 rotate -90 / +90 degrees,
+                SC 261228-26 Reset. */}
             <div className="sc-viewer-toolbox">
               <button
                 type="button"
@@ -2006,6 +2010,7 @@ export default function ShowcaseImgListEditor({
                 </button>
               )}
             </div>
+            {/* SC 261228-30 Image. */}
             <div className="sc-viewer-img-wrap">
               {/* FIX680.1.1.2: a public image referenced by list.txt but
                   never staged locally — no bytes to show while offline. */}
@@ -2040,7 +2045,8 @@ export default function ShowcaseImgListEditor({
                 </div>
               )}
             </div>
-            {/* FIX611.1: no Save/no Cancel button for the local app — image
+            {/* SC 261228-27 Cancel, SC 261228-28 Save (website only).
+                FIX611.1: no Save/no Cancel button for the local app — image
                 edition is non-destructive and auto-saves. The footer/strip
                 stays for the online panel (FIX524, unchanged). */}
             {!isLocalApp && (

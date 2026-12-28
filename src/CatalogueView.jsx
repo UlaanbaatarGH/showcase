@@ -4279,9 +4279,11 @@ export default function CatalogueView({
         <section className="sc-viewer" data-yagu-id="panel-item">
           {/* FIX515.2.1 / SC 261228-2 / SC 261206-1200: tab strip switches between Images and Details.
               FIX515.2.2 + FIX515.2.2.0 + FIX515.3.2 + FIX515.4.3 / SC 261206-1207 / SC 261206-1746
+              / SC 261228-13 / SC 261228-15 / SC 261228-17
               <cmd-edit-item-page>: right-aligned on the tab row, signed-in
               only, toggles edition of the current tab. FIX515.2.3 +
-              FIX515.2.3.0 + FIX515.4.4 / SC 261206-1197 / SC 261206-1208 <cmd-quit-edit-item-page>: same
+              FIX515.2.3.0 + FIX515.4.4 / SC 261206-1197 / SC 261206-1208
+              / SC 261228-14 / SC 261228-16 <cmd-quit-edit-item-page>: same
               spot, shown instead of Edit while editionMode is on --
               mutually exclusive per FIX515.4.3/FIX515.4.4. */}
           <div className="sc-viewer-tabs" role="tablist">

@@ -341,10 +341,10 @@ export default function CatalogueView({
     setSelectedFolderIds(rows.slice(a, b + 1).map((f) => f.id));
   };
   // FIX515: Item Details panel — two tabs sharing the right column.
-  // FIX515.4.1: tab persists when the selected item changes (state lives
-  // here, not reset by selection). FIX515.4.2: 'Images' is the default.
+  // FIX515.4.1 / SC 261206-1205: tab persists when the selected item changes (state lives
+  // here, not reset by selection). FIX515.4.2 / SC 261206-1206: 'Images' is the default.
   const [viewerTab, setViewerTab] = useState('images');
-  // FIX515.2.2 / FIX515.3.2 <cmd-edit-item-page>: toggle edition mode for
+  // FIX515.2.2 / FIX515.3.2 / SC 261206-1195 <cmd-edit-item-page>: toggle edition mode for
   // the currently open tab. Reset when the user switches tabs or items so
   // unsaved edits don't silently follow the selection.
   const [editionMode, setEditionMode] = useState(false);
@@ -4277,11 +4277,11 @@ export default function CatalogueView({
             selected item -- Images (<panel-item-img-list>) + Details
             (<panel-item-details>) tabs share this one column. */}
         <section className="sc-viewer" data-yagu-id="panel-item">
-          {/* FIX515.2.1: tab strip switches between Images and Details.
-              FIX515.2.2 + FIX515.2.2.0 + FIX515.3.2 + FIX515.4.3
+          {/* FIX515.2.1 / SC 261228-2 / SC 261206-1200: tab strip switches between Images and Details.
+              FIX515.2.2 + FIX515.2.2.0 + FIX515.3.2 + FIX515.4.3 / SC 261206-1207 / SC 261206-1746
               <cmd-edit-item-page>: right-aligned on the tab row, signed-in
               only, toggles edition of the current tab. FIX515.2.3 +
-              FIX515.2.3.0 + FIX515.4.4 <cmd-quit-edit-item-page>: same
+              FIX515.2.3.0 + FIX515.4.4 / SC 261206-1197 / SC 261206-1208 <cmd-quit-edit-item-page>: same
               spot, shown instead of Edit while editionMode is on --
               mutually exclusive per FIX515.4.3/FIX515.4.4. */}
           <div className="sc-viewer-tabs" role="tablist">
@@ -4362,7 +4362,7 @@ export default function CatalogueView({
             </div>
           </div>
           {viewerTab === 'images' ? (
-            // FIX515.2.1.1 / FIX520.0 <panel-item-img-list>: the Images
+            // FIX515.2.1.1 / FIX520.0 / SC 261228-5 <panel-item-img-list>: the Images
             // tab -- list of this item's images and their attributes,
             // integrating the (read-only or, in edition mode, editable)
             // img viewer itself. FIX520(deep-old) rephrase reuses this
@@ -4769,7 +4769,7 @@ export default function CatalogueView({
             // FIX518 <panel-item-details>: extracted into
             // ItemDetailsPanel.jsx so FIX702.2.3's My-ratings panel can
             // genuinely reuse it instead of duplicating this rendering.
-            // FIX515.3.2.2: always read-only -- Properties can only be
+            // FIX515.3.2.2 / SC 261206-1195: always read-only -- Properties can only be
             // changed via <cmd-import-properties-gsheet>.
             <ItemDetailsPanel
               folder={(data?.folders || []).find((f) => f.id === selectedFolderId)}

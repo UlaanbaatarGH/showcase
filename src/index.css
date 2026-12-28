@@ -1663,7 +1663,7 @@ button.sc-ratings-title {
   border-color: var(--color-selected-border);
 }
 .sc-viewer-edit-footer button:disabled { opacity: 0.5; cursor: not-allowed; }
-/* FIX518: Item details list — left-aligned name + value pairs.
+/* FIX518 / SC 261206-1218: Item details list — left-aligned name + value pairs.
    FIX518.2.2: edition mode pins a Cancel/Save footer at the bottom; using
    a flex column with the list scrolling keeps that footer visible while
    the property list itself scrolls. */

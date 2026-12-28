@@ -4363,7 +4363,7 @@ export default function CatalogueView({
             </div>
           </div>
           {viewerTab === 'images' ? (
-            // FIX515.2.1.1 / FIX520.0 / SC 261228-5 / SC 261228-18 <panel-item-img-list>: the Images
+            // FIX515.2.1.1 / FIX520.0 / SC 261228-18 <panel-item-img-list>: the Images
             // tab -- list of this item's images and their attributes,
             // integrating the (read-only or, in edition mode, editable)
             // img viewer itself. FIX520(deep-old) rephrase reuses this

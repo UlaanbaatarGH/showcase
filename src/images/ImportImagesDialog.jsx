@@ -96,7 +96,7 @@ export default function ImportImagesDialog({ project, onClose, onDone }) {
           throw new Error(`Supabase upload ${putRes.status}: ${await putRes.text().catch(() => '')}`.slice(0, 200));
         }
         bucketUploaded = true;
-        // FIX371.6.3 / FIX521.5.8.1: compute this image's ZF <img-zoom-factor>
+        // FIX371.6.3 / FIX521.5.8.1 / SC 261206-1391 / SC 261206-1395: compute this image's ZF <img-zoom-factor>
         // before confirming so it's stored on the image row. Failure to measure
         // must not abort the import — a null ZF is simply not stored.
         const zf = await measureZoomFactor(u.file);

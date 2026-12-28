@@ -62,7 +62,7 @@ function useImageClipboard() {
   return imageClipboardItems;
 }
 
-// FIX521 <panel-showcase-img-list-editor>: replaces the image viewer when
+// FIX521 / SC 261206-1303 <panel-showcase-img-list-editor>: replaces the image viewer when
 // the user clicks <button-edit> on the Images tab (FIX515.3.2.1).
 //
 // Left panel: <table-item-img-info> — one row per image, columns
@@ -72,10 +72,12 @@ function useImageClipboard() {
 // keys (FIX521.3.3/.4) reorder the list.
 //
 // Right panel: <panel_img_editor> — reuses the image editor UI previously
-// embedded in the viewer (crop / rotate / reset / save). FIX521.5.4:
+// embedded in the viewer (crop / rotate / reset / save). FIX521.5.4 / SC 261206-1385:
 // selection is locked in the table while the image has pending edits.
 //
-// Table edits are auto-saved (FIX521.5.5) via PATCH /api/folder-images/:id.
+// Table edits are auto-saved (FIX521.5.5 / SC 261206-1386) via PATCH /api/folder-images/:id.
+// SC 261206-1382 / SC 261206-1383: caption and section are optional.
+// SC 261206-1384: the selected row is the image shown on the right.
 export default function ShowcaseImgListEditor({
   images,
   selectedIdx,
@@ -125,7 +127,7 @@ export default function ShowcaseImgListEditor({
       : null
   );
 
-  // FIX521.5.9 (updated): the Item Gallery panel's thumbnail
+  // FIX521.5.9 / SC 261206-1396 (updated): the Item Gallery panel's thumbnail
   // (main_image_url/main_image_thumb_url/main_rotation, sourced from a
   // separate fetch on CatalogueView) never got told when this item's
   // effective main image changed, so it kept showing the old one -- or
@@ -311,7 +313,7 @@ export default function ShowcaseImgListEditor({
     return () => { cancelled = true; };
   }, [images, dimsByUrl]);
 
-  // FIX521.5.8 / FIX521.5.8.1: report the item's Zoom Factor (max ZF of its
+  // FIX521.5.8 / FIX521.5.8.1 / SC 261206-1393 / SC 261206-1395: report the item's Zoom Factor (max ZF of its
   // images) once every image is measured. Fires on open (backfill) and on any
   // add / update / delete, so the parent can persist it for the item list.
   // onItemZoomChange is intentionally left out of the deps to avoid re-running
@@ -809,7 +811,7 @@ export default function ShowcaseImgListEditor({
     }
   };
 
-  // FIX521.3.3 / .3.4: Arrow-up / Arrow-down change selection (do NOT
+  // FIX521.3.3 / .3.4 / SC 261206-1360 / SC 261206-1361: Arrow-up / Arrow-down change selection (do NOT
   // reorder — the buttons do that). Only fires when focus is on the table
   // container, not when typing into an input.
   const tableRef = useRef(null);
@@ -876,7 +878,7 @@ export default function ShowcaseImgListEditor({
     );
   };
 
-  // FIX521.2.1.1.5 / <item-main-img> + FIX521.5.6: at most one image per
+  // FIX521.2.1.1.5 / <item-main-img> + FIX521.5.6 / SC 261206-1387: at most one image per
   // item is the Main one. Toggling on a row sets is_main here and clears
   // it on every sibling — both locally (snappy UI) and on the server in
   // a single PATCH (the backend re-applies the same atomic clear).
@@ -1041,8 +1043,9 @@ export default function ShowcaseImgListEditor({
       img.src = url;
     });
 
-  // FIX521.3.10 <action-shrink-images>: for each selected image, check its ZF
+  // FIX521.3.10 / SC 261206-1374 <action-shrink-images>: for each selected image, check its ZF
   // (FIX521.3.10.1). FIX521.3.10.1.1: IF image ZF > <input-requested-zf> THEN
+  // SC 261206-1376 / SC 261206-1377: check, then shrink to the requested ZF.
   // shrink it to end up with ZF == requested. Scaling by f = requested/current
   // makes the new ZF equal the requested value; images already at or below it
   // are left unchanged.
@@ -1097,13 +1100,13 @@ export default function ShowcaseImgListEditor({
       });
       setImages(nextImages);
       if (isLocalApp) syncAfterEdit(nextImages); // bytes + manifest '(chged)' tag, same as saveImageEdit
-      // FIX521.3.10.2: reflect the new sizes in the list immediately.
+      // FIX521.3.10.2 / SC 261206-1378: reflect the new sizes in the list immediately.
       setSizesByUrl((prev) => {
         const next = { ...prev };
         for (const u of Object.values(updates)) next[u.url] = u.bytes;
         return next;
       });
-      // FIX521.3.10.3: report the item's new total image bytes so the item
+      // FIX521.3.10.3 / SC 261206-1379: report the item's new total image bytes so the item
       // list's 'Img size' column updates (when that column is shown).
       let total = 0;
       let allKnown = true;
@@ -1297,7 +1300,7 @@ export default function ShowcaseImgListEditor({
     }
   };
 
-  // FIX521.3.6 <cmd-copy-img>: snapshot the selected rows' bytes plus their
+  // FIX521.3.6 / SC 261206-1372 <cmd-copy-img>: snapshot the selected rows' bytes plus their
   // "attached information" -- caption, section, rotation, crop -- into the
   // module-level clipboard. is_main is deliberately left out: pasting
   // shouldn't silently steal the item's main-image flag (FIX521.5.6).
@@ -1326,7 +1329,7 @@ export default function ShowcaseImgListEditor({
     }
   };
 
-  // FIX521.3.7 <cmd-paste-img>: create new image elements in the current
+  // FIX521.3.7 / SC 261206-1373 <cmd-paste-img>: create new image elements in the current
   // item from the clipboard snapshot, carrying the attached information
   // across. Local app: staged like Add (insertLocalRows/makeLocalRow),
   // deferred to Publish. Website: uploads each blob right away (same

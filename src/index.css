@@ -892,7 +892,7 @@ button.sc-ratings-title {
   }
 }
 
-/* Folders list — table format (FIX510.2.1) */
+/* Folders list — table format (FIX510.2.1 / SC 261228-1) */
 .sc-list-panel {
   overflow: auto;
 }
@@ -1185,7 +1185,7 @@ button.sc-ratings-title {
      that width; the remaining panel width is distributed proportionally
      among columns without a hint. */
   table-layout: fixed;
-  /* FIX510.2.1.3: shared height of the (sticky) header row, reused by
+  /* FIX510.2.1.3 / SC 261206-1135: shared height of the (sticky) header row, reused by
      the filter row's `top` so they sit flush — no gap, no overlap. */
   --sc-header-h: 26px;
 }
@@ -1254,7 +1254,7 @@ button.sc-ratings-title {
    row, with a stronger orange on the *primary* (first-selected) row
    so it visually drives the right-hand Item Panel (FIX510.5.3). */
 .sc-table tbody tr.selected td {
-  /* FIX510.2.1.10 <display-row-selection> */
+  /* FIX510.2.1.10 / SC 261206-1135 <display-row-selection> */
   background: var(--display-row-selection);
   color: #222;
 }

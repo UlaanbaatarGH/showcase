@@ -269,6 +269,8 @@ function stagedMainThumb(rows) {
   return { main_image_url: main.url, main_image_thumb_url: null, main_rotation: main.rotation || 0, main_crop: main.crop || null };
 }
 
+// SC 261206-1071 / SC 261206-1074 Catalogue view: grouping panel, Item list
+// (SC 261206-1131) or Item gallery, Image viewer.
 export default function CatalogueView({
   slug, initialItemId, onNavigateHome, currentView, onSwitchView,
   initialProjectName, initialRatingEnabled, initialIsRegisteredRater, onProjectLoaded,
@@ -306,7 +308,7 @@ export default function CatalogueView({
   const myRaterEntry = (data?.rating_setup?.raters ?? []).find((r) => r.user_id === profile?.id);
   const isRegisteredRater = myRaterEntry != null;
   // FIX510.2.1.11: Ctrl-click adds rows to the selection. The order
-  // matters because FIX510.5.3 says the *first* selected row drives
+  // matters because FIX510.5.3 / SC 261206-1161 says the *first* selected row drives
   // what the right-hand Item Panel renders.
   // Single-select callers keep working via `selectedFolderId`, which
   // is derived as the head of this list.
@@ -2045,7 +2047,7 @@ export default function CatalogueView({
         ];
         imagesByFolderRef.current[selectedFolderId] = merged;
         setImages(merged);
-        // FIX510.3.4: on item selection, show the Main image first;
+        // FIX510.3.4 / SC 261206-1156: on item selection, show the Main image first;
         // when no image is flagged main, show the first image of the
         // list. The Main flag is set per row in the Image List editor
         // (FIX521.2.1.1.5 / <item-main-img>, FIX521.5.6).
@@ -2115,6 +2117,7 @@ export default function CatalogueView({
   // FIX506.2.2 / FIX504.2.1.2.2 (updated): the 'Main image icon'
   // column was removed. Filter any leftover entries from previously
   // saved view_setup so existing projects don't render orphan columns.
+  // SC 261206-1137: columns come from <list-showcase-columns-setup>.
   const configuredColumns = (() => {
     const cols = (showcaseCfg.columns ?? []).filter((c) => {
       if (c.type === 'main_image_icon') return false;
@@ -2161,18 +2164,18 @@ export default function CatalogueView({
   const activeGroup = groups.find((g) => g.id === activeGroupId) || null;
   const activeParsed = activeGroup ? parseSegment(activeGroup.segment) : null;
 
-  // FIX510.3 / <setup-property-tagged-deleted>: items whose value for the
+  // FIX510.3 / SC 261206-1150 / <setup-property-tagged-deleted>: items whose value for the
   // configured deletion property is non-blank are hidden from the Showcase
   // view — they don't participate in sorting, filtering or grouping.
   const deletedPropertyId = viewSetup.item_filters?.deleted_property_id ?? null;
   // FIX508.2.1 / <show-items-with-no-img>: when off, items without any
-  // image are hidden from the Showcase list (FIX510.5.1) and grouping
+  // image are hidden from the Showcase list (FIX510.5.1 / SC 261206-1159) and grouping
   // (FIX374.2.15). Default true (FIX508.2.1.1).
   const showItemsWithNoImg = viewSetup.show_items_with_no_img !== false;
   // FIX506.2.4 / <setup-date-property> + FIX508.2.2 / <show-items-with-no-date>:
   // when the toggle is off AND a date property is configured, items
   // whose date value is blank/missing are hidden from the Showcase
-  // list (FIX510.5.2) and grouping (FIX374.2.16). Default toggle is
+  // list (FIX510.5.2 / SC 261206-1160) and grouping (FIX374.2.16). Default toggle is
   // on (FIX508.2.2.1) — filter only kicks in when the user explicitly
   // unchecks it.
   const datePropertyId = viewSetup.item_filters?.date_property_id ?? null;
@@ -2322,7 +2325,7 @@ export default function CatalogueView({
     // Gaps don't matter; blank means "skip this column for sorting".
     // User-clicked sortKeys take priority and the row_order chain acts as
     // the tiebreaker, with folder.sort_order as the final tiebreaker.
-    // FIX510.2.1.4 also points here.
+    // FIX510.2.1.4 / SC 261206-1135 also points here.
     const orderedCols = configuredColumns
       .filter((c) => Number.isFinite(c.row_order) && c.row_order > 0)
       .slice()
@@ -2523,6 +2526,7 @@ export default function CatalogueView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, initialItemId]);
 
+  // SC 261206-1141 click sorts; SC 261206-1142 Ctrl-click adds a 2nd key.
   const handleHeaderClick = (key, ctrl) => {
     if (isLocalApp) return; // FIX631.2: local app list is always Ref-ordered, not user-sortable
     setSortKeys((keys) => {
@@ -2548,6 +2552,7 @@ export default function CatalogueView({
     const arrow = sortKeys[idx].dir === 'asc' ? '▲' : '▼';
     return sortKeys.length > 1 ? `${arrow}${idx + 1}` : arrow;
   };
+  // SC 261206-1144: filter a column by entering a value.
   const setFilter = (key, v) => setFilters((prev) => ({ ...prev, [key]: v }));
 
   const handleSaveSetup = (result) => {
@@ -2812,7 +2817,7 @@ export default function CatalogueView({
     setShowGrouping(false);
   };
 
-  // FIX510.3.2 / FIX510.3.3: keyboard navigation.
+  // FIX510.3.2 / FIX510.3.3 / SC 261206-1154 / SC 261206-1155: keyboard navigation.
   //   ↑/↓ — previous/next item in the Showcase list.
   //   ←/→ — previous/next image in the Image viewer.
   // Skipped when a modal is open, when focus is in an editable field (so
@@ -2904,7 +2909,7 @@ export default function CatalogueView({
       // so a logged-in non-rater's keypress would optimistically flash a
       // rating before the backend's own check (FIX507.2.3.1.3) silently
       // reverted it (FIX525.4.5); this stops it before that round-trip.
-      // FIX510.3.5: same in and out of fullscreen, and whether or not an
+      // FIX510.3.5 / SC 261206-1157: same in and out of fullscreen, and whether or not an
       // item is open in the image viewer -- this runs before the
       // fullscreen branch splits off, so <action-item-rating> is just as
       // effective from the plain item list.
@@ -3189,6 +3194,7 @@ export default function CatalogueView({
         style={widthCss(col.width) ? { width: widthCss(col.width) } : undefined}
         onClick={(e) => handleHeaderClick(key, e.ctrlKey || e.metaKey)}
         title={
+          // SC 261206-1380: tooltip of the zoom factor column.
           col.type === 'img_zoom'
             ? tt('Max zoom factor of all the item images based on {w}×{h}', { w: REFERENCE_VIEWPORT.w, h: REFERENCE_VIEWPORT.h })
             : tt('Click to sort. Ctrl-click to add a secondary sort key.')
@@ -3200,7 +3206,7 @@ export default function CatalogueView({
     );
   };
 
-  // FIX510.2.1.1.2 / <property-short-name>: Showcase column headers use the
+  // FIX510.2.1.1.2 / SC 261206-1138 / <property-short-name>: Showcase column headers use the
   // property's short name when defined; fall back to the full name otherwise.
   const columnHeaderLabel = (col) => {
     // FIX510.5.4: _hash marks the fallback # column — always '#', never the renamed label.
@@ -4221,7 +4227,7 @@ export default function CatalogueView({
                     <tr
                       key={f.id}
                       ref={isPrimary ? selectedRowRef : null}
-                      /* FIX510.5.3: the *first* selected row carries an
+                      /* FIX510.5.3 / SC 261206-1161: the *first* selected row carries an
                          extra 'primary' class so the existing styling
                          (highlight + Item-Panel-target) keeps working. */
                       className={
@@ -4231,7 +4237,7 @@ export default function CatalogueView({
                         ].filter(Boolean).join(' ')
                       }
                       onClick={(e) => {
-                        // FIX510.2.1.11: Ctrl/Cmd-click toggles the row in the
+                        // FIX510.2.1.11 / SC 261206-1135: Ctrl/Cmd-click toggles the row in the
                         // multi-selection; Shift-click selects the contiguous
                         // range from the last-clicked row; plain click resets
                         // to a single-row selection.
@@ -4412,7 +4418,7 @@ export default function CatalogueView({
                         }
                       : prev,
                   );
-                  // FIX521.5.8.1: persist the recomputed item Zoom Factor.
+                  // FIX521.5.8.1 / SC 261206-1395: persist the recomputed item Zoom Factor.
                   // FIX680.1.1: a synthetic local-item id (string) has no
                   // real DB row to persist onto.
                   if (typeof selectedFolderId !== 'string') {

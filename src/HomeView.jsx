@@ -20,12 +20,13 @@ import { useT } from './i18n/i18n.jsx';
 // FIX400.3.2 Edit switches the page to edition — renameable + droppable
 //            cover image, for projects the user owns
 // FIX400.3.3/.3.4 Save / Cancel the edition
-// FIX400.4.1 anon sees public only
-// FIX400.4.2 signed-in sees accessible private + public
-// FIX400.4.3/.4/.5 button visibility rules
-// FIX400.4.7 [ex-400.2.1.1] projects ordered as in <panel-project-list>
-// FIX400.4.8 [ex-400.2.1.2] public projects visible to anyone
-// FIX400.4.9 [ex-400.2.1.3] private projects visible to admin/managers
+// FIX400.4.1 / SC 261206-1046 anon sees public only
+// FIX400.4.2 / SC 261206-1047 signed-in sees accessible private + public
+// FIX400.4.3/.4/.5 / SC 261206-1048 / SC 261206-1049 / SC 261206-1050 button visibility rules
+// FIX400.4.7 / SC 261206-1052 [ex-400.2.1.1] projects ordered as in <panel-project-list>
+// FIX400.4.8 / SC 261206-1053 [ex-400.2.1.2] public projects visible to anyone
+// FIX400.4.9 / SC 261206-1054 [ex-400.2.1.3] private projects visible to admin/managers
+// SC 261206-1051 <menu-admin> visible only when signed in
 export default function HomeView({ onOpenProject, onOpenMyRatings }) {
   // FIX509 i18n
   const t = useT('400. App home page');
@@ -190,7 +191,7 @@ export default function HomeView({ onOpenProject, onOpenMyRatings }) {
   return (
     <div className="home" data-yagu-id="panel-app-home">
       <div className="home-topbar">
-        {/* FIX400.2.10: every command on the home top bar uses the
+        {/* FIX400.2.10 / SC 261206-1034: every command on the home top bar uses the
             same .sc-menu-trigger styling as the project header
             (<panel-catalogue-header>) — same font, same colour, same
             border, regardless of whether it acts like a button or a
@@ -241,7 +242,7 @@ export default function HomeView({ onOpenProject, onOpenMyRatings }) {
               onClick={onOpenMyRatings}
               disabled={editing}
             >{t('My basket')}</button>
-            {/* FIX400.2.3 + FIX400.2.3.0 + FIX400.2.3.1 + FIX400.4.10
+            {/* FIX400.2.3 + FIX400.2.3.0 + FIX400.2.3.1 + FIX400.4.10 / SC 261206-1055
                 <button-sign-out>: icon button, only visible when a
                 user has signed in. */}
             <button

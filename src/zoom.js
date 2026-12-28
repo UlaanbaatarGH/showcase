@@ -1,4 +1,5 @@
-// FIX521.5.7 / FIX521.5.7.1: Zoom Factor (ZF) against a Reference Viewport (RV).
+// FIX521.5.7 / FIX521.5.7.1 / SC 261206-1388 / SC 261206-1390: Zoom Factor (ZF) against a Reference Viewport (RV).
+// SC 261206-1390 / SC 261206-1392: not setup data yet, so no recompute on change.
 // RV is hardcoded for now (a maximized Chrome page on a 1080p laptop). ZF tells
 // how much an image's resolution exceeds the width it occupies when shown
 // full-page in the RV: ZF = max(Wi/Wv, Hi/Hv). ZF 1 = exactly fills; higher =

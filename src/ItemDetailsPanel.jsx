@@ -98,8 +98,7 @@ export default function ItemDetailsPanel({
             <td>{folder.name ?? ''}</td>
           </tr>
           {/* SC 261228-7 / SC 261228-8 list of all the properties:
-              SC 261228-9 / SC 261206-1216 name,
-              SC 261228-10 / SC 261206-1217 value. */}
+              SC 261228-9 name, SC 261228-10 value. */}
           {ordered.map((p) => (
             <tr key={`prop_${p.id}`}>
               <th>{p.label}</th>
@@ -140,7 +139,7 @@ export default function ItemDetailsPanel({
           )}
         </div>
       )}
-      {/* SC 261206-1214: edition mode footer (SC 261228-11 Cancel,
+      {/* SC 261206-1214: edition mode footer (Cancel and
           SC 261228-12 Save), for Flag notes only. */}
       {canEdit && folder.is_flagged && (
         <div className="sc-details-footer">

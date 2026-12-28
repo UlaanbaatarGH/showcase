@@ -4280,7 +4280,7 @@ export default function CatalogueView({
           {/* FIX515.2.1 / SC 261228-2 / SC 261206-1200: tab strip switches between Images and Details.
               FIX515.2.2 + FIX515.2.2.0 + FIX515.3.2 + FIX515.4.3 / SC 261206-1207 / SC 261206-1746
               / SC 261228-13 / SC 261228-15 / SC 261228-17
-              <cmd-edit-item-page>: right-aligned on the tab row, signed-in
+              <cmd-edit-item-page>: right-aligned on the tab row, editors
               only, toggles edition of the current tab. FIX515.2.3 +
               FIX515.2.3.0 + FIX515.4.4 / SC 261206-1197 / SC 261206-1208
               / SC 261228-14 / SC 261228-16 <cmd-quit-edit-item-page>: same
@@ -4332,15 +4332,14 @@ export default function CatalogueView({
                   </svg>
                 </button>
               )}
-              {/* FIX515.4.3/515.4.4 keep Edit/Quit visible to any logged-in
-                  user, Images tab only -- FIX515.3.2.2: Details/Properties
-                  is always read-only now (only <cmd-import-properties-
-                  gsheet> changes it), so there's nothing left to edit on
-                  that tab. The local app has no login process, so this
-                  stays visible there regardless of profile. */}
+              {/* SC 261228-15: Edit needs edition rights on the item
+                  (Admins/Data Managers; the backend checks them too). The
+                  local app has no login process, so it stays visible there.
+                  FIX515.3.2.2: properties are always read-only (only
+                  <cmd-import-properties-gsheet> changes them). */}
               {/* SC 261206-1214: Edit/Quit also on the Details tab for
                   Admins/Data Managers of a flagged item, to edit Flag notes. */}
-              {(viewerTab === 'images' ? (isLocalApp || !!profile)
+              {(viewerTab === 'images' ? (isLocalApp || isAdminOrManager)
                 : (isAdminOrManager && !!(data?.folders || []).find((f) => f.id === selectedFolderId)?.is_flagged)) && (
                 editionMode ? (
                   <button
@@ -4364,7 +4363,7 @@ export default function CatalogueView({
             </div>
           </div>
           {viewerTab === 'images' ? (
-            // FIX515.2.1.1 / FIX520.0 / SC 261228-5 <panel-item-img-list>: the Images
+            // FIX515.2.1.1 / FIX520.0 / SC 261228-5 / SC 261228-18 <panel-item-img-list>: the Images
             // tab -- list of this item's images and their attributes,
             // integrating the (read-only or, in edition mode, editable)
             // img viewer itself. FIX520(deep-old) rephrase reuses this
